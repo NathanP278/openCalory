@@ -64,6 +64,12 @@ export function AccountAuthCard({
    * nobody in and leaves the local diary alone.
    */
   const attemptRef = useRef<AbortController | null>(null);
+  /**
+   * Settles when the latest attempt has finished everything it does, including
+   * the sign-out and the diary-owner switch of a cancelled one. A new submit
+   * waits for it, so a stale attempt never races the session of a newer one.
+   */
+  const lastAttemptDoneRef = useRef<Promise<void>>(Promise.resolve());
 
   const cancelInFlightSubmit = () => {
     attemptRef.current?.abort();
@@ -75,9 +81,16 @@ export function AccountAuthCard({
     const attempt = new AbortController();
     attemptRef.current = attempt;
     const isStale = () => attemptRef.current !== attempt;
+    const previousDone = lastAttemptDoneRef.current;
+    let markDone: () => void = () => undefined;
+    lastAttemptDoneRef.current = new Promise<void>((resolve) => {
+      markDone = resolve;
+    });
     setIsSubmitting(true);
     setError(null);
     try {
+      await previousDone; // an older attempt may still be signing out / switching the diary
+      if (isStale()) return;
       // An account never inherits an anonymous diary, so signing in deletes it:
       // explain that first and let the user cancel.
       if (!confirmedLoss && isAnonymousLocalDiary()) {
@@ -136,6 +149,15 @@ export function AccountAuthCard({
       }
       setPassword('');
       setSyncAccessKey('');
+      if (isStale()) {
+        // Last chance to cancel: nothing was switched yet, so just undo the session.
+        await fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+        return;
+      }
+      // Commit point: from here the diary switches to this account and the
+      // attempt always completes, even if the form is edited meanwhile. Undoing
+      // the session after the switch would leave the diary of an account that
+      // is not signed in.
       await ensureLocalDataOwner(data.user);
       const store = useLoggerStore.getState();
       store.setAccountState(true, data.user);
@@ -145,6 +167,7 @@ export function AccountAuthCard({
       if (isStale()) return; // cancelled by a form edit (AbortError)
       setError(err instanceof Error ? err.message : 'Unable to reach the server.');
     } finally {
+      markDone();
       if (!isStale()) {
         attemptRef.current = null;
         setIsSubmitting(false);
