@@ -22,6 +22,7 @@ import type {
 } from './server-db';
 import { useLoggerStore } from '@/stores/logger-store';
 import { isLocalOnlyMode } from '@/lib/config/local-only';
+import { isAnonymousLocalDiary } from '@/lib/auth/local-owner-marker';
 
 export class SyncAuthError extends Error {
   constructor(message = 'Sync authentication required') {
@@ -39,12 +40,14 @@ const SYNC_TABLES = new Set<CentralTableName>([
   'pinnedFoods',
 ]);
 
-const MIGRATED_KEY = 'opencalory_central_migrated_v1';
-const DIRTY_SYNC_KEY = 'opencalory_dirty_sync';
+export const MIGRATED_KEY = 'opencalory_central_migrated_v1';
+export const DIRTY_SYNC_KEY = 'opencalory_dirty_sync';
 export const PENDING_REPLACE_SYNC_KEY = 'opencalory_pending_replace_sync';
 
 let forceEnableInTests = false;
 let isHydratingFromServer = false;
+/** >0 while a local-only change (e.g. wiping another account's copy) runs. */
+let localOnlyChangeDepth = 0;
 let tombstoneQueue: Promise<void> = Promise.resolve();
 let mutationQueue: Promise<void> = Promise.resolve();
 let inFlightSync: Promise<CentralSyncResult> | null = null;
@@ -121,7 +124,8 @@ export function setCloudSyncEnabledForTests(enabled: boolean): void {
 }
 
 export function isCloudSyncEnabled(): boolean {
-  if (isLocalOnlyMode()) {
+  // A diary without an account owner stays on this device in every mode.
+  if (isLocalOnlyMode() || isAnonymousLocalDiary()) {
     return false;
   }
   return (
@@ -134,6 +138,22 @@ export function isHydratingCentralDb(): boolean {
   return isHydratingFromServer;
 }
 
+/**
+ * Runs `change` against IndexedDB without mirroring it to the server. Used to
+ * wipe the local copy on account switch / sign-out: pushing that `clear` would
+ * erase the server data of whoever is signed in now.
+ */
+export async function withoutCentralSync<T>(change: () => Promise<T>): Promise<T> {
+  // Let mutations already queued finish first, so none of them sees the flag.
+  await Promise.all([mutationQueue, tombstoneQueue]).catch(() => {});
+  localOnlyChangeDepth += 1;
+  try {
+    return await change();
+  } finally {
+    localOnlyChangeDepth -= 1;
+  }
+}
+
 export function pushMutationToCentralDb(payload: {
   table: CentralTableName;
   op: 'put' | 'delete' | 'clear';
@@ -142,7 +162,7 @@ export function pushMutationToCentralDb(payload: {
   deletedAt?: number;
 }): Promise<void> {
   const run = async () => {
-    if (isLocalOnlyMode()) {
+    if (isLocalOnlyMode() || isAnonymousLocalDiary()) {
       return;
     }
     try {
@@ -205,7 +225,7 @@ export function createCentralSyncMiddleware(
             async mutate(req: DBCoreMutateRequest): Promise<DBCoreMutateResponse> {
               const res = await downlevelTable.mutate(req);
 
-              if (!isCloudSyncEnabled() || isHydratingFromServer) {
+              if (!isCloudSyncEnabled() || isHydratingFromServer || localOnlyChangeDepth > 0) {
                 return res;
               }
 
@@ -549,6 +569,12 @@ export async function syncWithCentralDb(
   dbInstance: OpenCaloryDB,
   options?: { forcePushMode?: 'merge' | 'replace' }
 ): Promise<CentralSyncResult> {
+  if (isAnonymousLocalDiary()) {
+    // Pushing (or pulling into) a diary that belongs to no account would
+    // attach it to whoever is signed in.
+    throw new Error('This local diary belongs to no account and is never synced.');
+  }
+
   if (options?.forcePushMode === 'replace') {
     safeSetLocalStorage(PENDING_REPLACE_SYNC_KEY, '1');
   }
