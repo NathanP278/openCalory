@@ -4,7 +4,7 @@
 
 It stores your nutrition data locally in your browser (`IndexedDB`) for instant offline speed, optionally syncs across devices via SQLite or [Turso](https://turso.tech), and integrates with any OpenAI-compatible vision API for meal photo scanning, nutrition label OCR, and macro-fitting meal ideas—with zero subscriptions or third-party account lock-in.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNathanP278%2FopenCalory&env=USDA_API_KEY,AI_BASE_URL,AI_API_KEY,AI_MODEL,TURSO_DATABASE_URL,TURSO_AUTH_TOKEN,SYNC_ACCESS_KEY,SHORTCUT_API_KEY&envDescription=All%20environment%20variables%20are%20optional.%20Add%20Turso%20for%20cloud%20sync%20and%20an%20OpenAI-compatible%20vision%20API%20for%20AI%20meal%20scanning.&project-name=opencalory&repository-name=opencalory)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNathanP278%2FopenCalory&env=USDA_API_KEY,AI_BASE_URL,AI_API_KEY,AI_MODEL,TURSO_DATABASE_URL,TURSO_AUTH_TOKEN,SYNC_ACCESS_KEY,SHORTCUT_API_KEY&envDescription=All%20environment%20variables%20are%20optional.%20Add%20Turso%20for%20cloud%20sync%20and%20an%20OpenAI-compatible%20vision%20API%20for%20AI%20meal%20scanning.&project-name=opencalory&repository-name=opencalory) [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/opencalory)
 
 <p align="center">
   <img src="docs/images/hero-ecosystem.png" alt="openCalory cross-device ecosystem showcase across Desktop Dashboard, Tablet Trends and Adaptive TDEE, and Mobile Dashboard" width="100%" />
@@ -151,7 +151,7 @@ tools/
 
 ## Self-Hosting Guide
 
-You can self-host openCalory in three ways: **Node.js**, **Docker Compose**, or **Vercel + Turso**.
+You can self-host openCalory in four ways: **Node.js**, **Docker Compose**, **Railway**, or **Vercel + Turso**.
 
 > **HTTPS note for mobile devices:** Browser camera access (barcode scanning) and PWA installation require HTTPS on non-`localhost` origins. If you self-host on a VPS or home server, place it behind a reverse proxy with TLS (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve).
 
@@ -228,7 +228,15 @@ docker compose up -d --build
 
 ---
 
-### Option 3: Vercel + Turso (Free-Tier Cloud Hosting)
+### Option 3: Railway (One-Click, Persistent SQLite)
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/opencalory)
+
+The [Railway template](https://railway.com/deploy/opencalory) runs the pre-built GHCR image with a persistent volume at `/app/data`, so the server SQLite database (`file:/app/data/opencalory.db`) survives redeploys without Turso. `SYNC_ACCESS_KEY` and `SHORTCUT_API_KEY` are generated per deployment and `OPENCALORY_PUBLIC_ORIGIN` follows the Railway domain. Copy `SYNC_ACCESS_KEY` from the service's Variables tab to unlock sync on each device; the `AI_*` and `USDA_API_KEY` variables are optional.
+
+---
+
+### Option 4: Vercel + Turso (Free-Tier Cloud Hosting)
 
 Because Vercel Functions have an ephemeral filesystem, pair Vercel with a free [Turso](https://turso.tech) libSQL database for persistent cross-device sync:
 
