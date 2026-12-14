@@ -1,14 +1,11 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
 import { MealSlotsView } from '@/components/log/meal-slots-view';
 import { DatePickerPopover } from '@/components/log/date-picker-popover';
-import { TrainingDayBadge } from '@/components/suite/training-day-badge';
 import { PageStagger, StaggerItem } from '@/components/motion/motion-primitives';
-import { db } from '@/lib/db/opencalory-db';
 import { useLoggerStore } from '@/stores/logger-store';
 import { offsetIsoDate } from '@/lib/recipes/recipe-builder';
 import { runViewTransition, triggerHaptic } from '@/lib/motion';
@@ -51,8 +48,6 @@ export default function LogPage() {
   const dateDirection = useLoggerStore((s) => s.dateDirection);
   const setActiveDate = useLoggerStore((s) => s.setActiveDate);
   const touchStartX = useRef<number | null>(null);
-  const activeTrainingDay = useLiveQuery(() => db.trainingDays.get(activeDate), [activeDate]);
-  const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
 
   const { label, isToday } = formatDisplayDate(activeDate);
 
@@ -105,56 +100,28 @@ export default function LogPage() {
 
   return (
     <AppShell>
-      <PageStagger className="flex flex-col gap-5 sm:gap-6">
+      <PageStagger className="flex flex-col gap-4 sm:gap-5">
         <StaggerItem>
           <header
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="flex items-start justify-between gap-2"
+            className="flex flex-wrap items-center justify-between gap-2.5"
           >
-            <div className="min-w-0 flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight truncate">
-                Food Log
-              </h1>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                <DatePickerPopover
-                  activeDate={activeDate}
-                  onSelectDate={handleSelectDate}
-                  align="left"
-                  trigger={
-                    <button
-                      type="button"
-                      title="Choose date"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md liquid-pill-glass text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors tabular-nums"
-                    >
-                      <Calendar className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                      <span suppressHydrationWarning className="truncate">{label}</span>
-                    </button>
-                  }
-                />
-                {!isToday && (
-                  <button
-                    type="button"
-                    onClick={handleToday}
-                    className="touch-target px-2.5 py-1 rounded-md text-[11px] font-semibold liquid-pill-glass text-foreground inline-flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                    <span>Today</span>
-                  </button>
-                )}
-              </div>
-              {activeTrainingDay && (
-                <div className="mt-2">
-                  <TrainingDayBadge
-                    trainingDay={activeTrainingDay}
-                    isToday={isToday}
-                    targetsActive={Boolean(userGoals?.trainingDayCyclingEnabled)}
-                  />
-                </div>
-              )}
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight truncate">
+              Food Log
+            </h1>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              {!isToday && (
+                <button
+                  type="button"
+                  onClick={handleToday}
+                  className="touch-target h-9 px-2.5 rounded-lg text-xs font-semibold liquid-pill-glass text-foreground inline-flex items-center gap-1 shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Today</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handlePrevDay}
@@ -163,6 +130,21 @@ export default function LogPage() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+              <DatePickerPopover
+                activeDate={activeDate}
+                onSelectDate={handleSelectDate}
+                align="right"
+                trigger={
+                  <button
+                    type="button"
+                    title="Choose date"
+                    className="touch-target inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg liquid-pill-glass text-xs font-medium text-foreground transition-colors tabular-nums"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span suppressHydrationWarning className="truncate">{label}</span>
+                  </button>
+                }
+              />
               <button
                 type="button"
                 onClick={handleNextDay}

@@ -240,13 +240,15 @@ export function MealSlotsView() {
 
   const showToolbarActions = !isSelectMode && (sortedLogs.length > 0 || diaryViewMode === 'meals');
 
+  const calPct = activeGoals.dailyCalories > 0 ? Math.round((totalCalories / activeGoals.dailyCalories) * 100) : 0;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 items-start animate-card-enter">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start animate-card-enter">
       <aside
         aria-label="Daily nutrition totals"
-        className="md:col-span-5 lg:col-span-4 md:sticky md:top-[4.5rem] bg-card border border-border rounded-xl p-4 sm:p-5 grid grid-cols-1 gap-4"
+        className="lg:col-span-4 lg:sticky lg:top-[4.5rem] bg-card border border-border rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 lg:grid-cols-1 gap-4 items-center lg:items-stretch"
       >
-        <div className="space-y-3">
+        <div className="md:col-span-5 lg:col-span-1 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="text-xs text-muted-foreground font-medium">Daily Consumed</span>
@@ -265,20 +267,24 @@ export function MealSlotsView() {
             value={Math.min(activeGoals.dailyCalories, Math.max(0, Math.round(totalCalories)))}
             aria-label="Daily calorie progress"
           />
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+            <span>{calPct}% of daily target</span>
+            <span>{logs.length} {logs.length === 1 ? 'entry' : 'entries'}</span>
+          </div>
         </div>
 
-        <div className="space-y-3 md:pt-3 md:border-t md:border-border/60">
-          <div className="grid grid-cols-3 md:grid-cols-1 gap-2.5 sm:gap-3.5 md:gap-3">
+        <div className="md:col-span-7 lg:col-span-1 space-y-3 md:border-l md:border-border md:pl-5 lg:border-l-0 lg:pl-0 lg:pt-3.5 lg:border-t lg:border-border">
+          <div className="grid grid-cols-3 lg:grid-cols-1 gap-2.5 sm:gap-3.5 lg:gap-3">
             {macroProgressRows.map((m) => (
-              <div key={m.label} className="flex flex-col items-center text-center gap-1.5 min-w-0 md:grid md:grid-cols-[1fr_auto] md:items-baseline md:text-left md:gap-x-2 md:gap-y-1.5">
+              <div key={m.label} className="flex flex-col items-center text-center gap-1.5 min-w-0 lg:grid lg:grid-cols-[1fr_auto] lg:items-baseline lg:text-left lg:gap-x-2 lg:gap-y-1.5">
                 <span className="order-1 text-xs text-muted-foreground font-medium">{m.label}</span>
                 <progress
-                  className={`order-2 md:order-3 md:col-span-2 macro-progress ${m.cls} w-full h-1.5 block`}
+                  className={`order-2 lg:order-3 lg:col-span-2 macro-progress ${m.cls} w-full h-1.5 block`}
                   max={Math.max(1, m.target)}
                   value={Math.min(m.target, Math.max(0, Math.round(m.total)))}
                   aria-label={`${m.label} progress`}
                 />
-                <span className={`order-3 md:order-2 text-[11px] sm:text-xs font-semibold tabular-nums ${m.textCls} whitespace-nowrap md:text-right`}>
+                <span className={`order-3 lg:order-2 text-[11px] sm:text-xs font-semibold tabular-nums ${m.textCls} whitespace-nowrap lg:text-right`}>
                   {Math.round(m.total)}
                   <span className="text-[11px] text-muted-foreground font-normal">/{m.target}g</span>
                 </span>
@@ -286,7 +292,7 @@ export function MealSlotsView() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-border/60 text-xs tabular-nums">
+          <div className="flex items-center justify-between pt-2.5 border-t border-border text-xs tabular-nums">
             <span className="text-muted-foreground">Fiber</span>
             <span className="font-semibold text-[var(--macro-fiber)]">
               {Math.round(totalFiber)}g <span className="text-muted-foreground font-normal">/ {activeGoals.fiberG}g</span>
@@ -295,25 +301,27 @@ export function MealSlotsView() {
         </div>
       </aside>
 
-      <section aria-labelledby="food-log-entries-heading" className="md:col-span-7 lg:col-span-8 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-          <div className="flex items-baseline gap-2">
-            <h2 id="food-log-entries-heading" className="text-base font-bold tracking-tight text-foreground">Logged Entries</h2>
-            {sortedLogs.length > 0 && (
-              <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                {sortedLogs.length} {sortedLogs.length === 1 ? 'item' : 'items'}
-              </span>
-            )}
+      <section aria-labelledby="food-log-entries-heading" className="lg:col-span-8 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h2 id="food-log-entries-heading" className="text-base font-bold tracking-tight text-foreground truncate">Logged Entries</h2>
+              {sortedLogs.length > 0 && (
+                <span className="text-xs font-medium text-muted-foreground tabular-nums shrink-0">
+                  {sortedLogs.length} {sortedLogs.length === 1 ? 'item' : 'items'}
+                </span>
+              )}
+            </div>
+            <DiaryViewToggle value={diaryViewMode} onChange={setDiaryViewMode} className="shrink-0" />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {copyFeedback && (
               <span className="animate-check-pop text-[11px] text-[var(--macro-carbs)] flex items-center gap-1 font-semibold">
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 {copyFeedback}
               </span>
             )}
-            <DiaryViewToggle value={diaryViewMode} onChange={setDiaryViewMode} />
             {isSelectMode && sortedLogs.length > 0 && (
               <button type="button" onClick={handleToggleSelectAll} className="touch-target h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium flex items-center gap-1.5">
                 <span>{activeSelectedEntries.length === sortedLogs.length ? 'Clear' : 'Select All'}</span>
@@ -344,7 +352,8 @@ export function MealSlotsView() {
                   className="touch-target flex items-center gap-1.5 h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium"
                 >
                   <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
-                  <span>Copy From Date</span>
+                  <span className="sm:hidden">Copy</span>
+                  <span className="hidden sm:inline">Copy From Date</span>
                 </button>
                 {yesterdayEntries.length > 0 && (
                   <button
@@ -354,7 +363,8 @@ export function MealSlotsView() {
                     className="touch-target flex items-center gap-1.5 h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
-                    <span>Copy Yesterday</span>
+                    <span className="sm:hidden">Yesterday</span>
+                    <span className="hidden sm:inline">Copy Yesterday</span>
                     <span className="text-[11px] text-muted-foreground tabular-nums">({yesterdayEntries.length})</span>
                   </button>
                 )}
@@ -362,7 +372,7 @@ export function MealSlotsView() {
                   type="button"
                   onClick={() => openSheet('search')}
                   aria-label="Add food"
-                  className="touch-target flex items-center gap-1 h-8 px-3 rounded-lg liquid-pill-primary text-xs font-semibold"
+                  className="touch-target flex items-center gap-1 h-8 px-3 rounded-lg liquid-pill-primary text-xs font-semibold ml-auto sm:ml-0"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -409,7 +419,7 @@ export function MealSlotsView() {
               );
             }}
             emptyState={
-              <div className="rounded-2xl bg-card border border-border/50 p-6 sm:p-8 text-center">
+              <div className="rounded-xl bg-card border border-border p-6 sm:p-8 text-center">
                 <EmptyDiaryPlateIcon />
                 <p className="text-sm font-semibold text-foreground">No entries logged yet</p>
                 <p className="text-xs text-muted-foreground mt-1 max-w-[36ch] mx-auto">
@@ -419,7 +429,7 @@ export function MealSlotsView() {
                   <button
                     type="button"
                     onClick={() => { triggerHaptic(6); setIsCopyDrawerOpen(true); }}
-                    className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs font-semibold text-foreground"
+                    className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
                   >
                     <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                     <span>Copy From Date</span>
@@ -429,7 +439,7 @@ export function MealSlotsView() {
                       type="button"
                       onClick={handleCopyYesterday}
                       aria-label="Copy Yesterday"
-                      className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs font-semibold text-foreground"
+                      className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                       <span>Copy Yesterday ({yesterdayEntries.length})</span>
@@ -438,7 +448,7 @@ export function MealSlotsView() {
                   <button
                     type="button"
                     onClick={() => openSheet('search')}
-                    className="touch-target tactile-press inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+                    className="touch-target inline-flex items-center gap-1.5 h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Log Food</span>
@@ -454,20 +464,20 @@ export function MealSlotsView() {
             role="region"
             aria-label="Multi-select actions"
             data-testid="multi-select-action-bar"
-            className="sticky bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] z-30 surface-elevated-sheet rounded-2xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in"
+            className="sticky bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] lg:bottom-4 z-30 surface-elevated-sheet rounded-xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-foreground tabular-nums">
                 {activeSelectedEntries.length} selected ·{' '}
                 <span className="text-[var(--macro-calories)]">{Math.round(selectedTotalCalories).toLocaleString()} kcal</span>
               </span>
-              <button type="button" onClick={handleToggleSelectMode} className="tactile-press text-[11px] font-medium text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-full">
+              <button type="button" onClick={handleToggleSelectMode} className="tactile-press text-[11px] font-medium text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-md">
                 Cancel
               </button>
             </div>
 
             {isCopyToDateOpen && (
-              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-sub border border-border/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-sub border border-border">
                 <label htmlFor="multi-copy-target-date" className="text-[11px] font-semibold text-foreground shrink-0">Target Date</label>
                 <div className="flex items-center gap-2 flex-1 justify-end">
                   <input
@@ -481,7 +491,7 @@ export function MealSlotsView() {
                   <button
                     type="button"
                     onClick={() => void handleCopySelectedToDate()}
-                    className="touch-target tactile-press px-3 py-1.5 rounded-full bg-foreground text-background text-[11px] font-semibold hover:opacity-90 tabular-nums shrink-0"
+                    className="touch-target h-8 px-3 rounded-lg liquid-pill-primary text-[11px] font-semibold tabular-nums shrink-0"
                   >
                     Confirm Copy ({activeSelectedEntries.length})
                   </button>
@@ -494,7 +504,7 @@ export function MealSlotsView() {
                 type="button"
                 onClick={() => void handleOpenSaveAsRecipe()}
                 disabled={isPreparingRecipe}
-                className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-primary text-xs font-semibold disabled:opacity-50"
               >
                 <ChefHat className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Save as Recipe</span>
@@ -509,7 +519,7 @@ export function MealSlotsView() {
                   setIsCopyToDateOpen((prev) => !prev);
                 }}
                 aria-expanded={isCopyToDateOpen}
-                className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub border border-border/60 hover:bg-card text-foreground text-xs font-semibold"
+                className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-glass text-foreground text-xs font-semibold"
               >
                 <CopyPlus className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                 <span>Copy to Date...</span>
@@ -518,7 +528,7 @@ export function MealSlotsView() {
               <button
                 type="button"
                 onClick={() => void handleDeleteSelected()}
-                className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-sub border border-border/60 hover:bg-card text-foreground text-xs font-semibold ml-auto"
+                className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-glass text-foreground text-xs font-semibold ml-auto"
               >
                 <Trash2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
                 <span>Delete Selected</span>
