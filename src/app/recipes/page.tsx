@@ -30,7 +30,7 @@ const MACRO_COLUMNS = [
 
 function NutritionSummaryPill({ basisLabel, nutrients }: { basisLabel: string; nutrients: MacroNutrients }) {
   return (
-    <div className="bg-surface-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
+    <div className="bg-surface-sub border border-border rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0">
       <div className="min-w-0">
         <span className="text-[11px] text-muted-foreground font-medium tabular-nums">Per {basisLabel}</span>
         <div className="text-base font-bold text-[var(--macro-calories)] tabular-nums truncate">
@@ -282,9 +282,9 @@ export default function RecipesPage() {
                 </button>
               )}
             </div>
-            {activeTab === 'recipes' && recipes && recipes.length > 0 && (
+            {activeTab === 'recipes' && searchQuery.trim().length > 0 && recipes && recipes.length > 0 && (
               <div className="hidden sm:flex items-center h-10 px-3 rounded-lg bg-card border border-border text-xs font-medium text-muted-foreground tabular-nums shrink-0">
-                {filteredRecipes.length} {filteredRecipes.length === 1 ? 'recipe' : 'recipes'}
+                {filteredRecipes.length} of {recipes.length}
               </div>
             )}
           </div>
@@ -294,7 +294,7 @@ export default function RecipesPage() {
           recipes === undefined ? (
             <RecipeCardSkeleton count={3} />
           ) : filteredRecipes.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {filteredRecipes.map((recipe, idx) => {
                 const feedback = loggedFeedback[recipe.id];
                 const isPinned = pinnedIdSet.has(`recipe:${recipe.id}`);
@@ -420,7 +420,7 @@ export default function RecipesPage() {
         ) : customFoods === undefined ? (
           <RecipeCardSkeleton count={3} />
         ) : filteredCustomFoods.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
             {filteredCustomFoods.map((item, idx) => {
               const isPinned = pinnedIdSet.has(`food:${item.id}`);
               const feedback = loggedFeedback[item.id];
@@ -436,7 +436,7 @@ export default function RecipesPage() {
                   key={item.id}
                   data-testid={`custom-food-card-${item.id}`}
                   style={{ '--stagger-index': idx } as React.CSSProperties}
-                  className="bg-card border border-border macro-card-interactive rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4"
+                  className="bg-card border border-border macro-card-interactive rounded-xl p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
