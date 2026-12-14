@@ -65,11 +65,11 @@ export function WeightHistoryList({
     <section
       aria-label="Weight History"
       data-testid="weight-history-list"
-      className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5 ${className}`}
+      className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -84,7 +84,7 @@ export function WeightHistoryList({
       </div>
 
       {sortedEntries.length === 0 ? (
-        <div className="rounded-xl bg-surface-sub/60 border border-border/40 p-6 text-center space-y-2.5">
+        <div className="rounded-lg bg-surface-sub border border-border p-6 text-center space-y-2.5">
           <p className="text-sm font-semibold text-foreground">No weigh-ins logged yet</p>
           <p className="text-xs text-muted-foreground max-w-[34ch] mx-auto leading-relaxed">
             Record periodic scale weights to smooth daily fluctuations and unlock adaptive TDEE tracking.
@@ -95,14 +95,14 @@ export function WeightHistoryList({
               triggerHaptic(8);
               onLogFirst();
             }}
-            className="tactile-press mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+            className="touch-target mt-1 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Log First Weigh-In</span>
           </button>
         </div>
       ) : (
-        <ul className="divide-y divide-border/60 -mx-1">
+        <ul className="divide-y divide-border -mx-1">
           {sortedEntries.map((entry) => {
             const trendKg = trendById.get(entry.id) ?? trendByDate.get(entry.date);
             const trimmedNote = entry.note?.trim();
@@ -110,7 +110,7 @@ export function WeightHistoryList({
             return (
               <li
                 key={entry.id}
-                className="flex items-center justify-between gap-3 py-2.5 px-1.5 rounded-xl hover:bg-surface-sub/40 transition-colors"
+                className="flex items-center justify-between gap-3 py-2.5 px-1.5 rounded-lg hover:bg-surface-sub/60 transition-colors"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
@@ -148,7 +148,7 @@ export function WeightHistoryList({
                       onEdit(entry);
                     }}
                     aria-label={`Edit weigh-in ${entry.date}`}
-                    className="touch-target tactile-press w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+                    className="touch-target tactile-press w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -156,7 +156,7 @@ export function WeightHistoryList({
                     type="button"
                     onClick={() => void handleDelete(entry)}
                     aria-label={`Delete weigh-in ${entry.date}`}
-                    className="touch-target tactile-press w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+                    className="touch-target tactile-press w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>

@@ -138,8 +138,8 @@ export function WeeklyCheckInCard({
       </div>
 
       {/* Hairline-Divided Telemetry Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg bg-surface-sub border border-border overflow-hidden">
-        <div className="px-3.5 py-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 rounded-lg bg-surface-sub border border-border overflow-hidden">
+        <div className="px-3.5 py-2.5 border-r border-border">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Observed TDEE
           </div>
@@ -149,7 +149,7 @@ export function WeeklyCheckInCard({
           </div>
         </div>
 
-        <div className="px-3.5 py-2.5">
+        <div className="px-3.5 py-2.5 sm:border-r sm:border-border">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Weekly Trend Rate
           </div>
@@ -158,7 +158,7 @@ export function WeeklyCheckInCard({
           </div>
         </div>
 
-        <div className="px-3.5 py-2.5">
+        <div className="col-span-2 sm:col-span-1 px-3.5 py-2.5 border-t sm:border-t-0 border-border">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Daily Target
           </div>

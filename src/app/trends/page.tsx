@@ -215,7 +215,7 @@ export default function TrendsPage() {
           )}
 
           <StaggerItem className="md:col-span-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="col-span-2 lg:col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-2">
+            <div className="col-span-2 sm:col-span-1 bg-card border border-border rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   <span>Weekly Calorie Bank</span>
@@ -224,7 +224,7 @@ export default function TrendsPage() {
                     description="Tracks your cumulative calorie balance across the week so higher- and lower-intake days average out naturally."
                   />
                 </div>
-                <span className="lg:hidden text-[11px] font-medium text-muted-foreground tabular-nums whitespace-nowrap">
+                <span className="sm:hidden text-[11px] font-medium text-muted-foreground tabular-nums whitespace-nowrap">
                   Last 7D · {analytics.rolling7dSummary.loggedDays}/7 logged
                 </span>
               </div>
@@ -233,16 +233,16 @@ export default function TrendsPage() {
                   <AnimatedNumber value={analytics.weeklyNetBalance} format={formatSignedKcal} />{' '}
                   <span className="text-xs font-normal text-muted-foreground">kcal</span>
                 </div>
-                <span className="lg:hidden text-[11px] text-muted-foreground tabular-nums">
+                <span className="sm:hidden text-[11px] text-muted-foreground tabular-nums">
                   {analytics.weeklyNetBalance > 0 ? 'Net surplus' : analytics.weeklyNetBalance < 0 ? 'Net deficit' : 'On target'}
                 </span>
               </div>
-              <div className="hidden lg:block text-[11px] text-muted-foreground tabular-nums">
+              <div className="hidden sm:block text-[11px] text-muted-foreground tabular-nums">
                 Last 7D ({analytics.rolling7dSummary.loggedDays}/7 logged)
               </div>
             </div>
 
-            <div className="col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="col-span-1 bg-card border border-border rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">Daily Avg Intake</div>
               <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground whitespace-nowrap">
                 <AnimatedNumber value={analytics.avgCalories} format={formatInt} />{' '}
@@ -253,7 +253,7 @@ export default function TrendsPage() {
               </div>
             </div>
 
-            <div className="col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="col-span-1 bg-card border border-border rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">Density &amp; Protein</div>
               <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground whitespace-nowrap">
                 {analytics.proteinPerKg !== null ? analytics.proteinPerKg.toFixed(2) : '—'}{' '}
@@ -264,10 +264,10 @@ export default function TrendsPage() {
               </div>
             </div>
 
-            <div className="col-span-2 lg:col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-2.5 min-w-0">
+            <div className="col-span-2 sm:col-span-1 bg-card border border-border rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Macro Split</span>
-                <span className="lg:hidden text-[11px] text-muted-foreground tabular-nums">Daily avg ({rangeDays}D)</span>
+                <span className="sm:hidden text-[11px] text-muted-foreground tabular-nums">Daily avg ({rangeDays}D)</span>
               </div>
               <div aria-hidden="true" className="w-full h-2 rounded-full bg-[var(--surface-track)] overflow-hidden flex gap-0.5">
                 {macroSplitCols.map((m) =>
@@ -287,7 +287,7 @@ export default function TrendsPage() {
             </div>
           </StaggerItem>
 
-          <ScrollReveal className="md:col-span-7 self-stretch flex">
+          <ScrollReveal className="md:col-span-12 lg:col-span-6 self-stretch flex">
             <section className="w-full flex flex-col bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -315,7 +315,7 @@ export default function TrendsPage() {
             </section>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.08} className="md:col-span-5 self-stretch flex">
+          <ScrollReveal delay={0.08} className="md:col-span-12 lg:col-span-6 self-stretch flex">
             <section className="w-full flex flex-col bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
