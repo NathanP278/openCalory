@@ -13,10 +13,11 @@ We strive to conform to the [Web Content Accessibility Guidelines (WCAG) 2.1](ht
    - Modals and adaptive sheets trap focus when open and release it on close.
    - All interactive controls provide visible, high-contrast focus rings (`--ring`).
    - Standard keyboard shortcuts are supported (e.g., `Escape` closes drawers and dialogs, `⌘K` / `Ctrl+K` opens the Command Palette).
-3. **Motion Sensitivity:**
-   - Animations, hover transforms, spring physics, and canvas sheen effects respect the user's system preferences via `@media (prefers-reduced-motion: reduce)`.
+3. **Motion Sensitivity & Viewport Zoom:**
+   - Animations, transitions, and spring physics respect the user's system preferences via `@media (prefers-reduced-motion: reduce)`.
+   - Pinch-to-zoom remains unrestricted across all mobile viewports (`userScalable` is never disabled).
 4. **Contrast & Theme Adaptability:**
-   - Text, data markings, and interactive components maintain high contrast ratios in both Dark Mode (`#1E2229` canvas) and Light Mode (`#F2F4F8` canvas).
+   - Text, data markings, and interactive components maintain WCAG AA contrast ratios in both Obsidian Precision Dark Mode (`#09090b` canvas, `#111216` cards) and Daylight Light Mode (`#f6f7f9` canvas, `#ffffff` cards).
    - Numeric telemetry utilizes `tabular-nums` for consistent column alignment and readability.
 5. **Screen Reader Support:**
    - Visual-only progress indicators (such as calorie horseshoe arcs and macro progress bars) include screen-reader-only accessible labels and values (`sr-only`).

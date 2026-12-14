@@ -8,9 +8,10 @@ Before making changes, please keep these core principles in mind:
 
 1. **Adherence neutrality:** Never use punitive red warning styling or shame-oriented messaging when a user exceeds calorie or macro targets. Over-target states should remain calm, analytical, and neutral (`+N` / `Surplus`).
 2. **Offline-first & local sovereignty:** Core logging, offline SQLite FTS5 catalog search, custom foods/recipes, trends, and backups must work locally in IndexedDB and OPFS without requiring cloud accounts or external APIs.
-3. **Server-side secrets only:** API keys (`AI_API_KEY`, `TURSO_AUTH_TOKEN`, `SYNC_ACCESS_KEY`, `SHORTCUT_API_KEY`, `USDA_API_KEY`, and optional live food provider keys such as `FATSECRET_*`, `EDAMAM_*`, `NUTRITIONIX_*`) must never be exposed to client bundles, `NEXT_PUBLIC_*` variables, or browser storage.
-4. **Mobile-first ergonomics, desktop elasticity:** Logging flows should stay fast and thumb-friendly on phones while expanding cleanly into multi-column layouts on tablets and desktops.
+3. **Server-side secrets only:** API keys (`AI_API_KEY`, `TURSO_AUTH_TOKEN`, `SYNC_ACCESS_KEY`, `OPENSUITE_BRIDGE_KEY`, `SHORTCUT_API_KEY`, `USDA_API_KEY`, and optional live food provider keys such as `FATSECRET_*`, `EDAMAM_*`, `NUTRITIONIX_*`) must never be exposed to client bundles, `NEXT_PUBLIC_*` variables, or browser storage.
+4. **Mobile-first ergonomics, desktop elasticity:** Follow the Obsidian Precision design system documented in [DESIGN.md](DESIGN.md) and product principles in [PRODUCT.md](PRODUCT.md)—fast, thumb-friendly mobile logging that expands cleanly into docked desktop workspaces.
 5. **Human-in-the-Loop (HITL) AI:** AI meal scans, label OCR, and meal ideas should always let the user inspect, adjust, or swap ingredients before logging.
+6. **Respect the openSuite boundary:** Nutrition, micronutrients, and adaptive TDEE live in `openCalory`; strength, routines, and muscle recovery stay in sibling `openLyft`, connected cleanly via `weight_logs` and `training_days`.
 
 ## Local Development Setup
 

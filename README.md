@@ -1,192 +1,156 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" alt="openCalory logo" width="84" height="84" />
+
 # openCalory
 
-**openCalory** is a free, self-hostable, offline-first calorie, macronutrient, and micronutrient tracker built as a Progressive Web App (PWA) with Next.js.
+**100% free, open-source, offline-first calorie, macronutrient, and micronutrient tracking PWA.**
 
-It stores your nutrition data locally in your browser (`IndexedDB`) for instant offline speed, optionally syncs across devices via SQLite or [Turso](https://turso.tech), and integrates with any OpenAI-compatible vision API for meal photo scanning, nutrition label OCR, and macro-fitting meal ideas—with zero subscriptions or third-party account lock-in.
+Zero subscriptions · Zero paywalls · Zero mandatory accounts · Full data ownership
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNathanP278%2FopenCalory&env=USDA_API_KEY,AI_BASE_URL,AI_API_KEY,AI_MODEL,TURSO_DATABASE_URL,TURSO_AUTH_TOKEN,SYNC_ACCESS_KEY,SHORTCUT_API_KEY&envDescription=All%20environment%20variables%20are%20optional.%20Add%20Turso%20for%20cloud%20sync%20and%20an%20OpenAI-compatible%20vision%20API%20for%20AI%20meal%20scanning.&project-name=opencalory&repository-name=opencalory)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
+[![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PWA Offline-First](https://img.shields.io/badge/PWA-Offline--First-4caf79)](#offline-first-pwa--obsidian-precision-ergonomics)
 
-<p align="center">
-  <img src="docs/images/hero-ecosystem.png" alt="openCalory cross-device ecosystem showcase across Desktop Dashboard, Tablet Trends and Adaptive TDEE, and Mobile Dashboard" width="100%" />
-</p>
+[Features](#features) · [Screenshots](#screenshots) · [One-Click Deploy](#one-click-deployment) · [Run Locally](#how-to-run-locally) · [Self-Hosting](docs/DEPLOYMENT.md) · [openSuite](#opensuite-integration-openlyft) · [Contributing](CONTRIBUTING.md)
+
+<br />
+
+<img src="docs/images/home-desktop.png" alt="openCalory Dashboard in Obsidian Precision Dark Mode" width="100%" />
+
+</div>
 
 ---
 
-## Product Showcase & Responsive Preview
+## Why openCalory?
 
-Built mobile-first for effortless one-handed logging throughout the day, expanding seamlessly into high-density multi-column bento workspaces on tablets and desktops.
+Most nutrition trackers lock barcode scanning, custom macro targets, adaptive TDEE coaching, micronutrient tracking, or data exports behind recurring subscriptions and guilt-driven diet UI. **openCalory** gives you the entire nutrition stack for free under the **MIT License**:
 
-<table>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="docs/images/showcase-desktop.png" alt="openCalory Desktop multi-page showcase featuring the 12-column Bento Dashboard, Trends and Adaptive TDEE charts, and Food Log" width="100%" />
-      <br />
-      <strong>Desktop Workspace</strong> — Sticky floating glass sidebar (<code>⌘K</code> command search, Barcode &amp; AI Scan pills), 12-column Bento Dashboard with 240° calorie arc &amp; 30-day logging heatmap, alongside Trends &amp; Food Log.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/images/showcase-tablet.png" alt="openCalory Tablet multi-page showcase showing 2-column Dashboard bento, Trends EMA chart, and Recipes & Custom Foods cards" width="100%" />
-      <br />
-      <strong>Tablet Layout</strong> — Balanced 2-column bento grids, inline <code>Search for a food</code> dock with <code>⌘K</code> / Barcode / AI Scan badges, floating bottom capsule nav, Trends, and Recipes &amp; Custom Foods.
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/images/showcase-mobile.png" alt="openCalory Mobile multi-page showcase featuring thumb-zone Dashboard, Food Log diary, and Trends & Weekly Check-In" width="100%" />
-      <br />
-      <strong>Mobile PWA</strong> — Single-column thumb-zone layout with centered platinum <code>+</code> quick-action FAB, Food Log diary, and mobile Trends &amp; Weekly Check-In telemetry.
-    </td>
-  </tr>
-</table>
+- **Instant & Offline-First:** Boots directly from local IndexedDB (`openCaloryDB`) alongside a built-in **130,362-food SQLite FTS5 + Rust-WASM catalog** running on-device in an OPFS Web Worker—sub-10ms food and barcode search even with zero signal.
+- **Adherence-Neutral Telemetry:** Calm, scientific dashboards with 240° calorie progress, macro/micronutrient targets, weight EMA smoothing, and rolling 21-day observed TDEE—surplus intake stays neutral without punitive red alerts.
+- **Human-in-the-Loop AI (100% Optional):** Plug in any OpenAI-compatible vision API (OpenRouter, OpenAI, Gemini, or local Ollama) for streaming meal photo scans, nutrition label OCR, and macro-fitting meal ideas—always editable before logging.
+- **Self-Hostable & openSuite-Ready:** Run purely in-browser forever, deploy on Vercel, Render, Railway, or Docker with local SQLite or Turso Cloud sync, and connect seamlessly with sibling strength tracker [**openLyft**](https://github.com/NathanP278/openLyft).
+
+---
+
+## Screenshots
+
+### Trends, Weight EMA & Observed Adaptive TDEE
+*Smoothed body-weight EMA trend, rolling 21-day observed expenditure, weekly adaptive target check-ins, weekly calorie bank, and daily macro split.*
+
+<img src="docs/images/trends-desktop.png" alt="openCalory Trends with Weekly Check-In, Weight EMA, and Observed TDEE" width="100%" />
+
+### Food Log & openSuite Training-Day Context
+*Chronological Timeline or grouped Meal Slots (`Breakfast`, `Lunch`, `Dinner`, `Snack`), multi-select bulk actions, Copy Yesterday / Copy From Date, and live `openLyft` training-day badges.*
+
+<img src="docs/images/log-desktop.png" alt="openCalory Food Log with openSuite Training-Day badge and daily macro breakdown" width="100%" />
+
+### Daylight Light Mode Parity & Recipes Library
+
+| Daylight Light Mode Parity | Custom Recipes, Cooked Yield & Custom Foods |
+| :---: | :---: |
+| <img src="docs/images/home-light-desktop.png" alt="openCalory Dashboard in Obsidian Precision Light Mode" width="100%" /> | <img src="docs/images/recipes-desktop.png" alt="openCalory Custom Recipes and Cooked Yield Manager" width="100%" /> |
+
+### Goals Calculator, Weekly Cycling & Self-Hosting Controls
+
+<img src="docs/images/settings-desktop.png" alt="openCalory Settings, Mifflin-St Jeor Goals Calculator, Cloud Sync, and openSuite configuration" width="100%" />
+
+### Built for One-Handed Mobile Logging
+
+| Dashboard | Food Log | Trends & Check-In |
+| :---: | :---: | :---: |
+| <img src="docs/images/mobile-home.png" alt="openCalory Mobile Dashboard" width="260" /> | <img src="docs/images/mobile-log.png" alt="openCalory Mobile Food Log" width="260" /> | <img src="docs/images/mobile-trends.png" alt="openCalory Mobile Trends and Weekly Check-In" width="260" /> |
 
 ---
 
 ## Features
 
-- **Adherence-Neutral Dashboard & Guided Onboarding:** Daily calorie progress arc (`Consumed` / `Remaining` toggle), protein/carbs/fat/fiber bars, 7-day stacked macro pace, 30-day logging heatmap, micronutrient breakdown with top-contributor drill-down, and an animated 5-step guided onboarding wizard for first-time setup (without interrupting existing users). Surplus intake is displayed calmly without punitive red alarms.
-- **Metric & Imperial Units + Flexible Diary Views:** Switch seamlessly between **Metric** (`kg` / `cm`) and **Imperial** (`lb` / `ft·in`) across Goals, Weigh-Ins, Trends, and Onboarding (stored canonically in metric), and toggle your diary between chronological **Timeline** and grouped **Meals** (`Breakfast`, `Lunch`, `Dinner`, `Snack`) views on both Home and Food Log.
-- **Fast Multi-Source Food Logging (130,362 Verified & Branded Foods Built-In):**
-  - **Built-In Unified SQLite FTS5 Catalog + Rust-WASM Ranker (Offline-First):** Ships directly inside the repo with **130,362 deeply deduplicated foods** compiled from USDA Foundation, SR Legacy, FNDDS & Branded (25k slice), Health Canada's Canadian Nutrient File (CNF), 24-country region-balanced Open Food Facts branded products (SEA, East Asia, Europe, Oceania, Canada, India, LatAm, US), and curated international cuisine & restaurant chain packs—compressed into a **20.17 MiB** bundle (`public/data/food-catalog.db.gz`) with zero-loss barcode aliasing (`food_barcode_aliases`) that deploys straight to Vercel and runs on-device via SQLite-WASM + a **Rust-WASM FTS5 candidate ranker** (`public/wasm/fts-ranker.wasm`, up to **8× faster** fuzzy/typo scoring) in an OPFS Web Worker for **sub-10ms** offline full-text search, natural household serving units, typo tolerance, multilingual aliases, and barcode lookup (with automatic server & JS fallback when OPFS/WASM is unavailable).
-  - **Live External Search & Opt-In Commercial Providers:** Smart fallback + on-demand **Search online** via stateless server proxies for **USDA FoodData Central** and **Open Food Facts**, plus strictly opt-in live-only providers (**FatSecret**, **Edamam**, **Nutritionix**) when you supply your own API keys in `.env.local`.
-  - **In-App CSV/JSON Food Importer:** Bring your own food tables or restaurant menus—upload custom `.csv` or `.json` files directly in **Settings → Food Database Catalog** for instant schema validation and local indexing.
-  - **Camera Barcode Scanner:** Scan packaged barcodes directly in the browser (`html5-qrcode`) and add custom barcode products when missing.
-  - **Quick Add, Copy From Date & Pinned Foods:** Log raw macros directly, copy meals from yesterday/any date, or pin frequent foods and recipes.
-- **Custom Foods & Recipe Builder:** Create reusable custom foods and multi-ingredient recipes with cooked-weight yield overrides and portion pickers.
-- **Optional AI Vision & Meal Assistant (Human-in-the-Loop + Live Streaming):**
-  - **AI Meal Photo Scan & Text Meal Breakdown:** Snap or describe a meal with real-time streaming progress (`connecting` → `analyzing` → live chunks + cancel) to break it into estimated ingredients, adjust gram weights, or swap items against verified food entries before logging.
-  - **Nutrition Label OCR:** Scan nutrition facts panels to auto-populate custom food entries.
-  - **AI Meal Ideas:** Generate streaming meal ideas tailored to your remaining daily macros, dietary preferences, and allergies, and hand them directly into the HITL review sheet.
-  - **Multi-Provider Failover:** Works with any OpenAI-compatible API (OpenRouter, OpenAI, Gemini OpenAI-compat with low-latency reasoning tuning, Ollama, etc.) with optional fallback keys and models.
-- **Trends & Adaptive TDEE:** Weight trend smoothing (Metric or Imperial), intake trends, weekly calorie bank, estimated adaptive TDEE, and weekly target check-ins.
-- **Local-Only Mode & Optional Cross-Device Sync:** Run 100% locally on-device via the in-app **Local-Only Mode** toggle or server-enforced `LOCAL_ONLY=true` (disabling cloud sync, AI, and shortcut routes with HTTP 403 and optional offline-only food search), or enable hybrid IndexedDB + SQLite/Turso sync with tombstone deletion tracking and an optional passphrase lock (`SYNC_ACCESS_KEY`).
-- **Two-Way Apple Health iOS Shortcut Sync:** Optional authenticated `GET /api/weight/latest` (export) and `POST /api/weight/import` (import) endpoints with built-in echo-loop prevention to sync daily weigh-ins between openCalory and Apple Health via iOS Shortcuts.
-- **Full Data Portability:** Export/import complete JSON backups (`opencalory-backup.json`) and export nutrition logs to CSV at any time.
-- **PWA & Theme Support:** Installable on iOS, Android, and desktop with dark, light, and system themes.
+### Daily Nutrition & Adherence-Neutral Telemetry
+- **Daily & 7-Day Hero Cockpit:** Interactive 240° calorie progress arc (`Consumed` / `Remaining` toggle), Protein/Fat/Carbs/Fiber progress bars, 7-day stacked macro chart, 30-day logging consistency heatmap, and adherence-neutral surplus display.
+- **Micronutrient Targets & Contributor Drill-Down:** Track 12 Adult RDAs + 4 extended reference bounds across Today and 7-Day averages, and tap any micronutrient to inspect top contributing foods.
+- **Flexible Diary & Units:** Switch seamlessly between **Timeline** and grouped **Meals** views on Home and Food Log, bulk-select entries to copy/delete/convert to a recipe, and toggle **Metric** (`kg`/`cm`) or **Imperial** (`lb`/`ft·in`) units anywhere.
+- **Guided Onboarding & Weekly Cycling:** Animated 5-step guided setup wizard, Mifflin-St Jeor calculator or custom overrides, Mon–Sun weekly calorie cycling presets, and opt-in automatic **Training-Day macro targets** driven by `openLyft`.
+
+### 130,362-Food Offline SQLite FTS5 + Rust-WASM Catalog
+- **Sub-10ms On-Device Search:** Ships with **130,362 deeply deduplicated foods** compiled from USDA Foundation, SR Legacy, FNDDS & Branded, Health Canada CNF, 24-country Open Food Facts branded products, and curated international cuisine packs compressed into `20.17 MiB` (`public/data/food-catalog.db.gz`), powered by SQLite-WASM + a **Rust-WASM FTS5 ranker** (`public/wasm/fts-ranker.wasm`) in an OPFS Web Worker with transparent server and JS fallback.
+- **Household Serving Units & Barcode Scanner:** Natural serving portions (`pc`, `cup`, `slice`, `pack`, `g`, `ml`), zero-loss barcode aliasing (`food_barcode_aliases`), live camera barcode scanning (`html5-qrcode`), and custom barcode product creation.
+- **Live External Fallback & Custom Importer:** Optional live search proxies for **USDA FoodData Central** and **Open Food Facts**, opt-in live-only providers (**FatSecret**, **Edamam**, **Nutritionix**), plus an in-app `.csv` / `.json` nutrition table importer.
+- **Custom Foods & Recipe Builder:** Build multi-ingredient recipes with raw-to-cooked yield overrides, portion pickers, and pinned frequent foods.
+
+### Optional Human-in-the-Loop AI Vision & Meal Assistant
+- **Streaming Meal Photo & Text Scan:** Real-time SSE progress (`connecting` → `analyzing` → live chunks + cancel) that breaks meals into editable ingredients so you can adjust gram weights or swap items against verified catalog entries before logging.
+- **Nutrition Label OCR & Meal Ideas:** Scan packaged nutrition facts labels into custom foods, or generate macro-fitting meal ideas tailored to your remaining daily macros, dietary preferences, and allergies.
+- **Provider-Agnostic Failover:** Works with any OpenAI-compatible `/chat/completions` endpoint (OpenRouter, OpenAI, Gemini OpenAI-compat, local Ollama/vLLM) with automatic multi-key and multi-model health failover.
+
+### Trends, Weight EMA & Adaptive TDEE
+- **Smoothed Weight & Observed Expenditure:** Exponential Moving Average (EMA) body-weight trend smoothing, rolling 21-day observed TDEE calculation, weekly calorie bank, protein-per-kg density, and fiber-per-1,000-kcal telemetry.
+- **Weekly Adaptive Check-Ins:** Non-intrusive target adjustment proposals based on your actual intake and smoothed weight rate, preserving weekly calorie cycling schedules with one-click Accept or Dismiss (plus instant Undo).
+
+### Offline-First PWA & Obsidian Precision Ergonomics
+- **Obsidian Precision Design System:** Clean matte dark (`#09090b`) and daylight light (`#f6f7f9`) surfaces, docked `232px` desktop navigation rail, sticky `h-14` top utility bar, floating `rounded-2xl` mobile capsule dock, and crisp `tabular-nums` alignment (see [DESIGN.md](DESIGN.md)).
+- **Keyboard, Undo & Accessibility:** WCAG 2.1 Level AA target, `⌘K` / `Ctrl+K` Command Palette with instant staple food search, `UndoToast` (`Ctrl/⌘+Z`) on destructive actions, pinch-to-zoom enabled, and full `prefers-reduced-motion` support.
+- **Local-Only Privacy Mode:** Toggle strict on-device mode per browser in Settings or enforce server-wide via `LOCAL_ONLY=true` (returning HTTP `403` on sync, AI, and shortcut routes).
+
+### Import, Export, Sync & Apple Health Shortcuts
+- **Hybrid IndexedDB + SQLite/Turso Sync:** Instant offline IndexedDB writes paired with optional local SQLite (`opencalory.db`) or [Turso Cloud](https://turso.tech) libSQL sync, 90-day tombstone deletion tracking, and optional `SYNC_ACCESS_KEY` passphrase lock.
+- **Two-Way Apple Health iOS Shortcuts:** Authenticated `GET /api/weight/latest` and `POST /api/weight/import` endpoints with echo-loop prevention and copy-paste iOS Personal Automation guides in Settings.
+- **Full Data Portability:** Export/import versioned JSON backups (`opencalory-backup.json`) in Merge or Replace mode, and formula-safe CSV nutrition exports anytime.
 
 ---
 
-## How Everything Works
+## One-Click Deployment
 
-### Architecture Overview
+openCalory runs **100% offline-first out of the box** on any host with zero required environment variables. Add optional **Turso**, **AI vision**, or **openSuite** credentials anytime to unlock cloud sync, AI scanning, and cross-app sync with `openLyft`.
 
-```text
-Browser (PWA)
- ├── React 19 + Next.js App Router UI (Tailwind CSS v4, Motion, Zustand)
- ├── Dexie.js IndexedDB (`openCaloryDB`)  <── instant offline reads & writes
- │    ├── foodLogs, foodsCache, customRecipes, userGoals
- │    ├── weightLogs, pinnedFoods, tombstones
- │    └── Central Sync Middleware (pushes mutations & merges on startup)
- └── OPFS SQLite-WASM Web Worker (`food-catalog.db.gz` — 130,362 verified foods + Rust-WASM FTS5 ranker, <10ms)
-         │
-         ▼  (Optional / Live API calls)
-Next.js Server (Route Handlers)
- ├── /api/db/sync          ── libSQL client → Local SQLite (`opencalory.db`) or Turso Cloud
- ├── /api/auth/sync-session── HMAC-SHA256 HTTP-only cookie unlock (when SYNC_ACCESS_KEY is set)
- ├── /api/foods/*          ── Unified FTS5 search, barcode lookup, streaming catalog & live providers
- ├── /api/ai/*             ── OpenAI-compatible vision proxy (meal-scan, label-ocr, meal-ideas, refine, health)
- ├── /api/usda/[...path]   ── USDA FoodData Central proxy (cached 24h)
- ├── /api/off/*            ── Open Food Facts search & barcode proxy
- └── /api/weight/*         ── Apple Health iOS Shortcut endpoint (`SHORTCUT_API_KEY`)
-```
+| Platform | Deploy | Notes |
+| --- | --- | --- |
+| **Vercel** | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNathanP278%2FopenCalory&project-name=opencalory&repository-name=opencalory) | Instant HTTPS PWA. Add `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` for multi-device sync (serverless; ephemeral `/tmp` without Turso). |
+| **Render** | [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/NathanP278/openCalory) | Uses [`render.yaml`](render.yaml) + `Dockerfile` on Render's free tier. Supports Turso sync or persistent disk (`/app/data`). |
+| **Railway** | [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template?referralCode=&url=https://github.com/NathanP278/openCalory) | Uses [`railway.json`](railway.json) + `Dockerfile`. Attach a Volume at `/app/data` for local SQLite or connect Turso Cloud. |
+| **Docker Compose** | `docker compose up -d --build` | Recommended self-hosted setup with persistent `./data/opencalory.db` SQLite volume (or pre-built GHCR multi-arch image). |
 
-### Local-First Storage & Hybrid Sync
-
-1. **Client-side (`src/lib/db/opencalory-db.ts`):** Every write goes straight to IndexedDB via Dexie.js so the UI never blocks on network latency and works fully offline.
-2. **Central sync (`src/lib/db/server-db.ts` & `src/lib/db/cloud-sync.ts`):**
-   - When running locally or in Docker without `TURSO_DATABASE_URL`, the server automatically creates and uses a local SQLite file (`file:./opencalory.db`, or `file:/app/data/opencalory.db` in Docker).
-   - When deployed on a serverless platform like Vercel, setting `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` switches the same `@libsql/client` layer to Turso Cloud.
-   - Schema tables (`food_logs`, `foods_cache`, `custom_recipes`, `user_goals`, `weight_logs`, `pinned_foods`, `tombstones`) are auto-created on first request—no manual migration step is required.
-   - Deletes are recorded as **tombstones** (retained for 90 days) so deleted entries do not reappear when merging across multiple devices.
-
-### AI Vision Pipeline & Failover
-
-- All AI calls go through server-side routes (`/api/ai/meal-scan`, `/api/ai/label-ocr`, `/api/ai/meal-ideas`, `/api/ai/refine`, `/api/ai/health`). Credentials stay strictly on the server and are stripped from any error messages.
-- If you configure fallback keys (`AI_FALLBACK_API_KEYS`) or fallback models (`AI_FALLBACK_MODELS`), `src/lib/ai/openai-compat.ts` runs a fast parallel health ping, picks the highest-priority healthy `(key, model)` candidate, caches health for 60 seconds, deduplicates in-flight requests, and automatically falls back if a provider returns an error or rate limit.
-
-### Security & Access Control
-
-- **Personal / Local Use:** Leave `SYNC_ACCESS_KEY` unset for zero-friction local usage, or enable **Local-Only Mode** in Settings (or `LOCAL_ONLY=true` on your server) to disable all sync, AI, and shortcut API routes (`403 Forbidden`) and keep everything strictly on-device.
-- **Public / Internet-Facing Self-Hosting:** Set `SYNC_ACCESS_KEY` to a strong passphrase. This gates `/api/db/sync` and all `/api/ai/*` endpoints behind either an HMAC-SHA256 signed `HttpOnly` session cookie (30-day TTL, unlocked via the in-app modal or Settings) or an `Authorization: Bearer <SYNC_ACCESS_KEY>` header. When running behind an HTTPS reverse proxy, set `OPENCALORY_PUBLIC_ORIGIN` (e.g., `https://calory.example.com`) so origin checks and `Secure` cookie attributes match your public URL.
-- **iOS Shortcut Endpoints:** `/api/weight/latest` and `/api/weight/import` use an independent Bearer token (`SHORTCUT_API_KEY`) and return `503` if unset.
-
-### Project Structure
-
-```text
-src/
-├── app/
-│   ├── page.tsx                  # Dashboard (daily arc, macros, micronutrients, pace, heatmap)
-│   ├── log/page.tsx              # Food diary & date navigation
-│   ├── trends/page.tsx           # Weight & intake trends, adaptive TDEE, weekly check-in
-│   ├── recipes/page.tsx          # Custom foods & recipe manager
-│   ├── settings/page.tsx         # Goals calculator, themes, sync/AI status, catalog & backup
-│   └── api/                      # Next.js Route Handlers (ai, auth, db, foods, off, usda, weight)
-├── components/                   # Feature-grouped UI components & drawers
-├── hooks/                        # Barcode lookup & accessibility focus-trap hooks
-├── lib/
-│   ├── ai/                       # OpenAI-compatible client & Zod response schemas
-│   ├── auth/                     # HMAC session token & passphrase verification
-│   ├── db/                       # Dexie IndexedDB, libSQL server DB, sync, JSON/CSV backup
-│   ├── foods/                    # SQLite FTS5 catalog (OPFS worker + server), dedup, normalizer, live providers
-│   ├── media/                    # Client-side image compression before AI upload
-│   ├── nutrition/                # Macro scaling, daily summaries, analytics, adaptive TDEE
-│   ├── recipes/                  # Recipe nutrition & yield calculations
-│   └── scanner/                  # Barcode decoding utilities
-├── stores/                       # Zustand UI state (active date, drawers, auth lock)
-└── types/                        # Shared TypeScript nutrition & sync models
-public/
-├── data/                         # Bundled unified SQLite FTS5 catalog (`food-catalog.db.gz`, manifest)
-├── icons/                        # PWA app icons
-├── wasm/                         # SQLite-WASM (`sqlite3.wasm`), Rust-WASM ranker (`fts-ranker.wasm`), prebundled worker
-└── sw.js                         # Service worker (`opencalory-v6`) for offline PWA support
-scripts/
-├── build-food-catalog.ts         # Multi-source compiler for the unified SQLite FTS5 catalog
-├── build-fts-ranker-wasm.mjs     # Builds `tools/fts-ranker` to `public/wasm/fts-ranker.wasm`
-├── bundle-catalog-worker.mjs     # Prebundles the OPFS catalog Web Worker with esbuild
-└── catalog-adapters/             # Upstream dataset adapters (USDA, MenuStat, OFF, national tables, curated)
-tools/
-├── catalog-dedup/                # Native Rust multi-threaded food catalog auditor & deep deduplicator
-└── fts-ranker/                   # Rust-to-WASM FTS5 candidate scorer & fuzzy typo ranker (`wasm32-unknown-unknown`)
-```
+> See the complete **[Deployment & Self-Hosting Guide](docs/DEPLOYMENT.md)** for Caddy/Nginx HTTPS reverse proxies, GHCR multi-arch images, Turso Cloud setup, AI vision providers, Apple Health Shortcuts, and openSuite configuration.
 
 ---
 
-## Self-Hosting Guide
+## How to Run Locally
 
-You can self-host openCalory in three ways: **Node.js**, **Docker Compose**, or **Vercel + Turso**.
+### Prerequisites
+- **Node.js 20+** (Node.js 22 LTS recommended) and **npm**
+- **Git** (or **Docker** for containerized self-hosting)
 
-> **HTTPS note for mobile devices:** Browser camera access (barcode scanning) and PWA installation require HTTPS on non-`localhost` origins. If you self-host on a VPS or home server, place it behind a reverse proxy with TLS (such as Caddy, Nginx Proxy Manager, Traefik, or Tailscale Serve).
-
-### Option 1: Local / Self-Hosted Node.js
-
-**Prerequisites:** Node.js 20+ (Node 22 LTS recommended) and npm.
+### 1. Local Development
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/NathanP278/openCalory.git
 cd openCalory
-
-# 2. Install dependencies
 npm install
-
-# 3. Copy the environment template and fill in any optional keys you want
-cp .env.example .env.local
-
-# 4. Run in development mode
 npm run dev
+```
 
-# Or build and run in production mode
+Open **[http://localhost:3000](http://localhost:3000)** in your browser. No `.env` file or database setup is required—everything runs locally in IndexedDB with the bundled 130,362-food offline catalog immediately.
+
+### 2. Production Build (Node.js)
+
+```bash
+npm ci
 npm run build
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). By default, server sync persists to `./opencalory.db` in the project directory.
+### 3. Self-Host with Docker Compose (or Pre-Built GHCR Image)
 
----
+```bash
+git clone https://github.com/NathanP278/openCalory.git
+cd openCalory
+cp .env.example .env
+# Optional: edit .env to configure SYNC_ACCESS_KEY, Turso, AI_*, OPENSUITE_BRIDGE_KEY, or PORT
+docker compose up -d --build
+```
 
-### Option 2: Docker & Docker Compose (VPS / Home Server)
-
-#### Pre-Built Multi-Arch Image (GHCR — Recommended)
-
-Official multi-architecture images (`linux/amd64` and `linux/arm64`) are published automatically to GitHub Container Registry on every `main` commit and release tag:
+Or run the official multi-architecture GHCR image (`linux/amd64` and `linux/arm64`) directly:
 
 ```bash
 docker run -d \
@@ -198,146 +162,88 @@ docker run -d \
   ghcr.io/nathanp278/opencalory:latest
 ```
 
-To run in strict server-enforced Local-Only Mode (no cloud sync, AI, or shortcut routes), add `-e LOCAL_ONLY=true`.
+### 4. Installing as a Mobile / Desktop PWA
 
-#### Build Locally with Docker Compose
-
-The included `Dockerfile` and `docker-compose.yml` build a lean Next.js standalone image and mount `./data` to persist your SQLite database across container restarts and updates.
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/NathanP278/openCalory.git
-cd openCalory
-
-# 2. (Optional) Configure environment variables
-cp .env.example .env
-# Edit .env to set SYNC_ACCESS_KEY, AI_*, USDA_API_KEY, etc.
-
-# 3. Build and start the container
-docker compose up -d --build
-```
-
-openCalory will be available on `http://localhost:3000` (change `PORT` in `.env` if needed). Your SQLite database is stored on the host at `./data/opencalory.db`.
-
-To update later:
-
-```bash
-git pull
-docker compose up -d --build
-```
+Once hosted over **HTTPS** (or `localhost`):
+- **iOS (Safari):** Tap **Share → Add to Home Screen**.
+- **Android (Chrome / Brave):** Tap **Menu → Install app** (or the install banner).
+- **Desktop (Chrome / Edge):** Click the **Install** icon in the address bar.
 
 ---
 
-### Option 3: Vercel + Turso (Free-Tier Cloud Hosting)
+## Configuration (Environment Variables)
 
-Because Vercel Functions have an ephemeral filesystem, pair Vercel with a free [Turso](https://turso.tech) libSQL database for persistent cross-device sync:
+All environment variables are **optional**. Copy [`.env.example`](.env.example) to `.env.local` (Node.js) or `.env` (Docker) to enable cloud sync, passphrase protection, AI scanning, Apple Health shortcuts, or openSuite integration:
 
-1. **Create a Turso database:**
-   - Sign up at [turso.tech](https://turso.tech) and create a database (or via CLI: `turso db create opencalory`).
-   - Copy the database URL (`libsql://...`) and generate an auth token (`turso db tokens create opencalory`).
-2. **Deploy to Vercel:**
-   - Click the **Deploy with Vercel** button at the top of this README, or fork the repo and import it in the [Vercel Dashboard](https://vercel.com/new).
-3. **Set Environment Variables in Vercel:**
-   - `TURSO_DATABASE_URL` = your `libsql://...` URL
-   - `TURSO_AUTH_TOKEN` = your Turso auth token
-   - `SYNC_ACCESS_KEY` = a strong random passphrase (strongly recommended so others cannot read/write your sync DB or use your AI quota)
-   - Optionally add `USDA_API_KEY`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, and `SHORTCUT_API_KEY`.
-4. **Verify in Settings:**
-   - Open your deployed URL, go to **Settings**, unlock sync with your `SYNC_ACCESS_KEY`, and verify **Cloud Sync & Storage** reports `Turso Cloud (libSQL)` and **AI Meal & Label Scanning** reports `Reachable`.
-
----
-
-## Environment Variables Reference
-
-All variables are **optional**, and all except `NEXT_PUBLIC_LOCAL_ONLY` are **server-side only** (`NEXT_PUBLIC_LOCAL_ONLY` is an optional build-time client flag, while runtime `LOCAL_ONLY=true` is server-side). Copy `.env.example` to `.env.local` (Node.js) or `.env` (Docker) to configure them.
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `FOOD_CATALOG_DIR` | No | `./data/catalog`, `/app/data/catalog`, `./public/data` | Optional override directory containing a custom `food-catalog.db.gz` and `catalog-manifest.json`. |
-| `USDA_API_KEY` | No | `DEMO_KEY` | Free [USDA FoodData Central API key](https://fdc.nal.usda.gov/api-key-signup.html) for higher rate limits on live whole-food searches. |
-| `FATSECRET_CLIENT_ID` / `FATSECRET_CLIENT_SECRET` | No | — | Strictly opt-in live-only FatSecret OAuth2 credentials (never scraped or stored in distributed catalog files). |
-| `EDAMAM_APP_ID` / `EDAMAM_APP_KEY` | No | — | Strictly opt-in live-only Edamam Food Database API credentials. |
-| `NUTRITIONIX_APP_ID` / `NUTRITIONIX_APP_KEY` | No | — | Strictly opt-in live-only Nutritionix API credentials. |
-| `AI_BASE_URL` | No | — | Base URL of an OpenAI-compatible API (e.g., `https://openrouter.ai/api/v1`, `https://api.openai.com/v1`, `http://localhost:11434/v1`). |
-| `AI_API_KEY` | No | — | Primary API key for your AI provider. |
-| `AI_MODEL` | No | — | Primary vision-capable model ID (e.g., `google/gemini-2.5-flash`, `gpt-4o-mini`). |
-| `AI_FALLBACK_API_KEYS` | No | — | Comma-separated backup API keys tried automatically if the primary fails or rate-limits. |
-| `AI_FALLBACK_MODELS` | No | — | Comma-separated backup model IDs tried in priority order. |
-| `AI_CUSTOM_HEADERS` | No | `{}` | JSON object of extra headers sent to the AI provider (e.g., `{"HTTP-Referer":"https://example.com","X-Title":"openCalory"}`). |
-| `TURSO_DATABASE_URL` | No | `file:./opencalory.db` | libSQL/SQLite connection URL (`libsql://...` for Turso Cloud or `file:...` for local SQLite). Also accepts `DATABASE_URL`. |
-| `TURSO_AUTH_TOKEN` | No | — | Auth token for Turso Cloud. Also accepts `DATABASE_AUTH_TOKEN`. |
-| `SYNC_ACCESS_KEY` | No | — | Passphrase protecting `/api/db/sync` and `/api/ai/*`. Strongly recommended on public deployments. |
-| `OPENCALORY_PUBLIC_ORIGIN` | No | — | Strict public HTTPS origin (e.g., `https://calory.example.com`, no path or trailing slash) for reverse-proxy `Origin` validation and `Secure` session cookies on `/api/auth/sync-session`. |
-| `SHORTCUT_API_KEY` | No | — | Bearer token enabling two-way Apple Health sync (`GET /api/weight/latest` and `POST /api/weight/import`). |
-| `OPENCALORY_LOG_FILE` | No | — | Optional file path (e.g., `/app/data/diagnostics.jsonl`) for rotating metadata-only JSONL server diagnostics (`1 MiB × 3`). Zero file I/O when unset. |
-| `LOCAL_ONLY` | No | `false` | Runtime server flag (`true`) enforcing Local-Only Mode: returns HTTP `403` on sync, AI, and weight shortcut routes and locks the UI into on-device mode. |
-| `NEXT_PUBLIC_LOCAL_ONLY` | No | `false` | Optional build-time equivalent of `LOCAL_ONLY=true` for static/Vercel deployments. |
+| Variable | Description |
+| --- | --- |
+| `TURSO_DATABASE_URL` | Turso `libsql://...` URL or local SQLite file path (e.g. `file:/app/data/opencalory.db`). `DATABASE_URL` is also supported. |
+| `TURSO_AUTH_TOKEN` | Auth token for Turso Cloud (`DATABASE_AUTH_TOKEN` also supported). |
+| `SYNC_ACCESS_KEY` | Optional passphrase protecting `/api/db/sync` and `/api/ai/*` via HMAC-SHA256 `HttpOnly` cookie or Bearer token. |
+| `OPENCALORY_PUBLIC_ORIGIN` | Canonical HTTPS origin (e.g. `https://calory.example.com`) for strict Origin/Referer checks and `Secure` cookies behind reverse proxies. |
+| `LOCAL_ONLY` / `NEXT_PUBLIC_LOCAL_ONLY` | Set to `true` to disable sync, AI, and shortcut routes server-wide (`403 Forbidden`) and lock pure on-device mode. |
+| `OPENSUITE_BRIDGE_KEY` | Shared secret authenticating Tier 2 openSuite REST bridge requests (`POST /api/suite/bridge`); falls back to `SHORTCUT_API_KEY` if unset. |
+| `SHORTCUT_API_KEY` | Bearer token enabling two-way Apple Health iOS Shortcut sync (`GET /api/weight/latest` & `POST /api/weight/import`). |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | Any OpenAI-compatible vision endpoint (OpenRouter, OpenAI, Gemini OpenAI-compat, Ollama) for Meal Scan, Label OCR, and Meal Ideas. |
+| `AI_FALLBACK_API_KEYS` / `AI_FALLBACK_MODELS` | Comma-separated backup keys and models tried automatically after a fast parallel health probe. |
+| `AI_CUSTOM_HEADERS` | Optional JSON object of extra headers sent to your AI provider. |
+| `AI_OVERALL_TIMEOUT_MS` / `AI_INACTIVITY_TIMEOUT_MS` | Optional timeout overrides in ms (defaults: `240000` overall / `55000` stream inactivity). |
+| `USDA_API_KEY` | Optional free [USDA FoodData Central](https://fdc.nal.usda.gov/api-key-signup.html) key (defaults to `DEMO_KEY`). |
+| `FATSECRET_*` / `EDAMAM_*` / `NUTRITIONIX_*` | Strictly opt-in live-only external nutrition provider credentials. |
+| `FOOD_CATALOG_DIR` | Optional override directory containing a custom `food-catalog.db.gz` and `catalog-manifest.json`. |
+| `OPENCALORY_LOG_FILE` | Optional file path for rotating metadata-only JSONL server diagnostics (`1 MiB × 3`). Zero file I/O when unset. |
 
 ---
 
-## Optional Integrations
+## openSuite Integration (`openLyft`)
 
-### Configuring AI Providers
+openCalory stays focused on nutrition, micronutrients, and adaptive TDEE, while strength, hypertrophy, and muscle recovery live in its sibling open-source PWA, [**openLyft**](https://github.com/NathanP278/openLyft). They integrate seamlessly across three optional tiers:
 
-openCalory works with any OpenAI-compatible `/chat/completions` endpoint that supports image inputs:
+1. **Tier 1 — Shared Turso Database *(Recommended)*:** Point both apps at the same `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`. openCalory automatically advertises `opensuite_weight_source_openlyft = '1'` in `server_metadata`, syncs `weight_logs` bidirectionally, and reads `training_days` to show Diary training badges and power opt-in Training-Day macro cycling.
+2. **Tier 2 — SSRF-Guarded REST Bridge:** Connect separate databases by setting `OPENSUITE_BRIDGE_KEY` (or `SHORTCUT_API_KEY`) in openCalory and pointing `openLyft`'s `OPENCALORY_URL` + `OPENCALORY_BRIDGE_KEY` at `POST /api/suite/bridge`.
+3. **Tier 3 — Offline Handoff:** Zero-server JSON/CSV weight import/export in **Settings → openSuite Link (openLyft)** plus confirmation-gated deep-link weight handoff (`/?suiteImport=weight&kg=...&date=...`).
 
-- **OpenRouter:** `AI_BASE_URL=https://openrouter.ai/api/v1`, `AI_MODEL=google/gemini-2.5-flash`
-- **OpenAI:** `AI_BASE_URL=https://api.openai.com/v1`, `AI_MODEL=gpt-4o-mini`
-- **Google Gemini (OpenAI compatibility endpoint):** `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, `AI_MODEL=gemini-2.5-flash`
-- **Local Ollama / vLLM:** `AI_BASE_URL=http://localhost:11434/v1`, `AI_API_KEY=ollama`, `AI_MODEL=llama3.2-vision`
-
-### Two-Way Apple Health iOS Shortcut Sync
-
-If you set `SHORTCUT_API_KEY`, open **Settings → Apple Health iOS Shortcut** in the app for copy-paste **Export** and **Import** iOS Personal Automation guides (automatically prefilled with your browser's IANA timezone):
-
-```http
-# Export today's latest manual weigh-in to Apple Health (excludes imported apple_health rows to prevent echo loops)
-GET /api/weight/latest?tz=America/New_York
-Authorization: Bearer <SHORTCUT_API_KEY>
-
-# Import a weigh-in from Apple Health into openCalory (idempotent daily upsert; accepts weight_kg or weight_lb)
-POST /api/weight/import
-Authorization: Bearer <SHORTCUT_API_KEY>
-Content-Type: application/json
-
-{"weight_kg": 72.4, "tz": "America/New_York"}
-```
-
-`GET /api/weight/latest` returns today's latest manual weigh-in (`id`, `date`, `weight_kg`, `weight_lb`, `recorded_at`), or `null` fields if no manual weigh-in was logged today.
-
-### Built-In Food Database Catalog
-
-openCalory embeds a unified **SQLite FTS5 catalog** (`public/data/food-catalog.db.gz` and `public/data/catalog-manifest.json`) directly in the repository with **130,362 deeply deduplicated foods** compressed to **20.17 MiB** (83.39 MiB uncompressed) — zero runtime fetching or extra setup required on Vercel, Docker, or local installs. In supported browsers, a background Web Worker verifies available OPFS storage quota, syncs the catalog once, and runs full-text and barcode queries locally with **~7ms median latency** offline (falling back transparently to `/api/foods/search` and `/api/foods/barcode/[code]` when OPFS is unavailable).
-
-To rebuild the built-in catalog locally from upstream open datasets (or include your own local CSV nutrition tables):
-
-```bash
-npm run food-db:build
-```
-
-You can also import your own `.csv` or `.json` nutrition tables directly in the app via **Settings → Food Database Catalog**. See [DATA_LICENSES.md](./DATA_LICENSES.md) for the full list of upstream open nutrition datasets and attributions.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#7-connecting-opensuite-opencalory--openlyft) for step-by-step setup instructions.
 
 ---
 
-## Development & Testing
+## Tech Stack & Scripts
 
-```bash
-npm run dev            # Start Next.js dev server (Turbopack)
-npm test               # Run all Vitest unit & component tests
-npm run test:watch     # Run Vitest in interactive watch mode
-npm run lint           # Run ESLint
-npm run build          # Build for production (bundles worker & verifies WASM assets)
-npm run rust:fts-ranker # Rebuild public/wasm/fts-ranker.wasm from tools/fts-ranker (requires Rust + wasm32-unknown-unknown)
-```
+- **Framework:** Next.js 16 (App Router, Turbopack) & React 19
+- **Language:** TypeScript 5 (strict) + Rust (`wasm32-unknown-unknown` FTS5 ranker & native dedup CLI)
+- **Styling & UI:** Tailwind CSS v4, `@base-ui/react`, Lucide Icons, Motion (**Obsidian Precision** — see [DESIGN.md](DESIGN.md))
+- **Local-First Storage & Search:** Dexie v4 (IndexedDB), OPFS SQLite-WASM (`@sqlite.org/sqlite-wasm`), Rust-WASM ranker, Zustand, Zod v4
+- **Optional Sync Backend:** `@libsql/client` (local SQLite or Turso Cloud)
+- **Testing:** Vitest, Testing Library, fast-check, fake-indexeddb
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server (`http://localhost:3000`, auto-bundles OPFS worker) |
+| `npm run build` | Build the optimized production bundle and verify WASM & worker assets |
+| `npm start` | Start the production Next.js server |
+| `npm run lint` | Run ESLint across the codebase |
+| `npm test` | Run the full Vitest unit, component, and property-based test suite |
+| `npm run test:watch` | Run Vitest in interactive watch mode |
+| `npm run food-db:build` | Rebuild the built-in 130,362-food SQLite FTS5 catalog (`public/data/food-catalog.db.gz`) |
+| `npm run rust:fts-ranker` | Rebuild `public/wasm/fts-ranker.wasm` from `tools/fts-ranker` (optional; prebuilt binary committed) |
 
 ---
 
-## Contributing
+## Documentation & Community
 
-Contributions, bug reports, and feature ideas are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for development guidelines, core principles, and pull request expectations.
+- [Deployment & Self-Hosting Guide](docs/DEPLOYMENT.md) — Vercel, Render, Railway, Docker Compose, GHCR, HTTPS, Turso, AI, Apple Health, and openSuite
+- [Changelog](CHANGELOG.md) — Release history
+- [Design System](DESIGN.md) — Obsidian Precision tokens, typography, nutrition palette, and component architecture
+- [Product Principles](PRODUCT.md) — Product scope, adherence neutrality, and openSuite boundaries
+- [Contributing Guide](CONTRIBUTING.md) — Local dev workflow, core principles, and verification checklist
+- [Code of Conduct](CODE_OF_CONDUCT.md) — Community standards
+- [Security Policy](SECURITY.md) — Private vulnerability reporting and access-control architecture
+- [Accessibility Statement](ACCESSIBILITY.md) — WCAG 2.1 Level AA commitments
+- [Food Data Licenses](DATA_LICENSES.md) — Upstream nutrition dataset attributions and ODbL-1.0 notices
 
-## License
+---
 
-The openCalory application source code is licensed under the [MIT License](./LICENSE).
+## License & Attribution
 
-The compiled food catalog artifacts (`food-catalog.db` / `food-catalog.db.gz`) combine open nutrition datasets (including Open Food Facts and OpenNutrition) and are distributed under the **Open Database License (ODbL-1.0)**; see [DATA_LICENSES.md](./DATA_LICENSES.md) for full dataset attributions and commercial API policies.
+- **Source Code:** Licensed under the **[MIT License](LICENSE)**.
+- **Built-In Food Catalog:** The compiled food catalog artifacts (`public/data/food-catalog.db.gz`) combine open nutrition datasets (USDA FoodData Central, Health Canada CNF, Open Food Facts, OpenNutrition, and curated packs) and are distributed under the **Open Database License (`ODbL-1.0`)**. See [DATA_LICENSES.md](DATA_LICENSES.md) for full attributions and commercial API policies.
