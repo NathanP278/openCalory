@@ -1,0 +1,35 @@
+# Render Blueprint — One-Click Deployment for openCalory
+# Works 100% offline-first on Render's free tier out of the box.
+# For multi-device cloud sync, set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN (or attach a Render Persistent Disk at /app/data on paid plans).
+services:
+  - type: web
+    name: opencalory
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: SYNC_ACCESS_KEY
+        sync: false
+      - key: LOCAL_ONLY
+        sync: false
+      - key: OPENCALORY_PUBLIC_ORIGIN
+        sync: false
+      - key: OPENSUITE_BRIDGE_KEY
+        sync: false
+      - key: SHORTCUT_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: USDA_API_KEY
+        sync: false
