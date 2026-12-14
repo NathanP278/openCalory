@@ -722,7 +722,7 @@ function FoodSearchContent({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={isTestEnvironment() ? undefined : { opacity: 0, y: 36, scale: 0.95 }}
         transition={SPRING_SHEET}
-        className="modal-viewport-sheet w-full max-w-lg lg:max-w-2xl mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col"
+        className="modal-viewport-sheet w-full max-w-lg lg:max-w-2xl mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
@@ -790,7 +790,7 @@ function FoodSearchContent({
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 autoFocus
-                className="w-full pl-9 pr-8 py-2 text-base sm:text-sm rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/50 transition-shadow"
+                className="w-full pl-9 pr-8 py-2 text-base sm:text-sm rounded-xl bg-surface-sub border border-border focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/50 transition-shadow"
               />
               {query && (
                 <button

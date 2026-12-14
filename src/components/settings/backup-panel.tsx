@@ -182,9 +182,9 @@ export function BackupPanel({ className }: { className?: string }) {
   };
 
   return (
-    <section className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-4 ${className || ""}`}>
+    <section className={`bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-4 ${className || ""}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -295,10 +295,10 @@ export function BackupPanel({ className }: { className?: string }) {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 animate-backdrop-in"
           onClick={handleCancelReplace}
         >
-          <div className="w-full max-w-md surface-elevated-sheet rounded-3xl p-5 space-y-4 animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md surface-elevated-sheet rounded-xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-[var(--neutral-over)]/15 flex items-center justify-center text-[var(--neutral-over)] shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[var(--neutral-over)]/15 flex items-center justify-center text-[var(--neutral-over)] shrink-0">
                   <ShieldAlert className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -314,7 +314,7 @@ export function BackupPanel({ className }: { className?: string }) {
               This will permanently wipe your current local records before restoring from the selected backup file.
             </p>
             {localRecordCounts && (
-              <div className="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-surface-sub border border-border/50 text-xs tabular-nums">
+              <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-surface-sub border border-border/50 text-xs tabular-nums">
                 {([
                   ["Food logs", localRecordCounts.foodLogs],
                   ["Weigh-ins", localRecordCounts.weightLogs],

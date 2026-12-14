@@ -63,9 +63,9 @@ export function FoodCatalogCard({ className }: { className?: string }) {
   const remainingErrors = (feedback?.errors.length ?? 0) - visibleErrors.length;
 
   return (
-    <section className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5 ${className || ''}`}>
+    <section className={`bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-3.5 ${className || ''}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">

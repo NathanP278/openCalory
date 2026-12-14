@@ -163,7 +163,7 @@ export const HitlIngredientRow = React.memo(function HitlIngredientRow({
             value={item.grams === 0 ? '' : item.grams}
             placeholder="0"
             onChange={handleNumberChange}
-            className="w-16 px-2 py-1 text-base sm:text-xs font-semibold text-right tabular-nums bg-surface-elevated border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+            className="w-16 px-2 py-1 text-base sm:text-xs font-semibold text-right tabular-nums bg-surface-elevated border border-border rounded-lg focus:ring-2 focus:ring-ring text-foreground"
           />
           <span className="text-xs font-medium text-muted-foreground">g</span>
         </div>

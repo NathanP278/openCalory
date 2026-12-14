@@ -112,7 +112,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               min="0"
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
-              className="w-full px-3 py-2 text-base font-semibold tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+              className="w-full px-3 py-2 text-base font-semibold tabular-nums rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
             />
           </div>
           <div className="w-24">
@@ -121,7 +121,7 @@ export const FoodPortionPanel = React.memo(function FoodPortionPanel({
               type="text"
               value={unit}
               onChange={(e) => onUnitChange(e.target.value)}
-              className="w-full px-3 py-2 text-base sm:text-xs font-medium rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground text-center"
+              className="w-full px-3 py-2 text-base sm:text-xs font-medium rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground text-center"
             />
           </div>
         </div>

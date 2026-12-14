@@ -34,7 +34,7 @@ const EMPTY_NUTRIENTS: Record<NutrientKey, string> = {
   calories: '', protein: '', carbs: '', fat: '', fiber: '', sodiumMg: '',
 };
 const INPUT_CLS =
-  'w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus focus:outline-none text-foreground';
+  'w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground';
 const round2 = (val: number): number => Math.round((val + Number.EPSILON) * 100) / 100;
 
 export function AddBarcodeProductModal({
@@ -206,7 +206,7 @@ export function AddBarcodeProductModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 animate-sheet-in sm:animate-modal-in max-h-[90dvh] flex flex-col"
+        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 animate-sheet-in sm:animate-modal-in max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />

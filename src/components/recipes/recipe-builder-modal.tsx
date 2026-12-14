@@ -42,7 +42,7 @@ const PREVIEW_MACROS = [
   { key: 'fiber', label: 'Fib', cls: 'text-[var(--macro-fiber)]' },
 ] as const;
 const SUB_INPUT_CLS =
-  'bg-surface-sub rounded-xl px-2.5 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring tabular-nums';
+  'bg-surface-sub rounded-xl px-2.5 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring tabular-nums';
 
 interface RecipeDraftPayload {
   name: string;
@@ -464,7 +464,7 @@ export function RecipeBuilderModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-full sm:max-h-[90dvh] surface-elevated-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-sheet-in sm:animate-modal-in"
+        className="w-full max-w-lg max-h-full sm:max-h-[90dvh] surface-elevated-sheet rounded-t-2xl sm:rounded-xl flex flex-col overflow-hidden animate-sheet-in sm:animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0 sm:hidden" aria-hidden="true" />
@@ -514,7 +514,7 @@ export function RecipeBuilderModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={() => setTouchedName(true)}
-                className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+                className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
               />
               {touchedName && !name.trim() && (
                 <p className="text-[11px] text-[var(--neutral-over)]">Enter a recipe name to enable saving.</p>
@@ -530,7 +530,7 @@ export function RecipeBuilderModal({
                 value={servingsInput}
                 onChange={(e) => setServingsInput(e.target.value)}
                 onBlur={() => setTouchedServings(true)}
-                className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring tabular-nums"
+                className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground focus:ring-2 focus:ring-ring tabular-nums"
               />
               {isServingsInvalid && (
                 <p className="text-[11px] text-[var(--neutral-over)]">Minimum 1 serving (defaults to 1).</p>
@@ -601,7 +601,7 @@ export function RecipeBuilderModal({
                     placeholder="e.g. 750"
                     value={cookedWeightInput}
                     onChange={(e) => setCookedWeightInput(e.target.value)}
-                    className="w-28 bg-card rounded-xl px-2.5 py-1.5 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring tabular-nums"
+                    className="w-28 bg-card rounded-xl px-2.5 py-1.5 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring tabular-nums"
                   />
                 </div>
                 <div className="text-[11px] text-muted-foreground tabular-nums font-medium">
@@ -656,7 +656,7 @@ export function RecipeBuilderModal({
                         step="any"
                         value={ing.amountStr !== undefined ? ing.amountStr : ing.amount}
                         onChange={(e) => handleUpdateIngredientAmount(idx, e.target.value)}
-                        className="w-16 bg-card rounded-lg px-2 py-1 text-center tabular-nums text-base sm:text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+                        className="w-16 bg-card rounded-lg px-2 py-1 text-center tabular-nums text-base sm:text-xs text-foreground focus:ring-2 focus:ring-ring"
                       />
                       <span className="text-muted-foreground text-[11px]">{ing.unit}</span>
                       <button
@@ -695,7 +695,7 @@ export function RecipeBuilderModal({
                     setIsSearching(true);
                   }
                 }}
-                className="w-full bg-surface-sub rounded-xl pl-8 pr-8 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+                className="w-full bg-surface-sub rounded-xl pl-8 pr-8 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
               />
               {isSearching && (
                 <Loader2 className="w-3.5 h-3.5 text-[var(--macro-calories)] animate-spin absolute right-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -732,7 +732,7 @@ export function RecipeBuilderModal({
                 placeholder="Ingredient name (e.g. Olive Oil)"
                 value={manual.name}
                 onChange={(e) => setManual((m) => ({ ...m, name: e.target.value }))}
-                className="sm:col-span-2 bg-surface-sub rounded-xl px-2.5 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+                className="sm:col-span-2 bg-surface-sub rounded-xl px-2.5 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
               />
               <input
                 type="number"

@@ -376,7 +376,7 @@ export function OnboardingWizard({ open, onClose, initialGoals = null }: Onboard
         initial={noMotion ? false : { opacity: 0, y: 28, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={noMotion ? { duration: 0.14 } : SPRING_EXPRESSIVE}
-        className="w-full max-w-xl max-h-[92dvh] surface-elevated-sheet rounded-3xl flex flex-col overflow-hidden text-foreground"
+        className="w-full max-w-xl max-h-[92dvh] surface-elevated-sheet rounded-xl flex flex-col overflow-hidden text-foreground"
       >
         <div className="px-5 sm:px-6 pt-5 pb-3 border-b border-border/50 flex items-center justify-between gap-4 shrink-0">
           <div className="flex-1 min-w-0 space-y-2">

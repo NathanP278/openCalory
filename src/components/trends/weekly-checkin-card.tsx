@@ -92,12 +92,12 @@ export function WeeklyCheckInCard({
     <section
       aria-label="Weekly Adaptive Check-In"
       data-testid="weekly-checkin-card"
-      className={`bg-card border border-border/60 rounded-2xl p-4 sm:p-5 space-y-4 ${className}`}
+      className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-4 ${className}`}
     >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -105,7 +105,7 @@ export function WeeklyCheckInCard({
               <h2 className="text-base font-bold tracking-tight text-foreground">
                 Weekly Check-In Ready
               </h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-surface-sub border border-border/50 text-foreground">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums bg-surface-sub border border-border text-foreground">
                 {formatSignedDelta(proposal.deltaCalories)}
               </span>
             </div>
@@ -120,7 +120,7 @@ export function WeeklyCheckInCard({
             type="button"
             disabled={isBusy}
             onClick={() => void handleDismiss()}
-            className="touch-target tactile-press inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-sub border border-border/60 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-surface-elevated disabled:opacity-50"
+            className="touch-target inline-flex items-center gap-1.5 h-8 px-3 rounded-lg liquid-pill-glass text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Dismiss</span>
@@ -129,7 +129,7 @@ export function WeeklyCheckInCard({
             type="button"
             disabled={isBusy}
             onClick={() => void handleAccept()}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+            className="touch-target inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg liquid-pill-primary text-xs font-semibold disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Accept</span>
@@ -137,9 +137,9 @@ export function WeeklyCheckInCard({
         </div>
       </div>
 
-      {/* Telemetry Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl bg-surface-sub/80 border border-border/40 px-3.5 py-2.5">
+      {/* Hairline-Divided Telemetry Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg bg-surface-sub border border-border overflow-hidden">
+        <div className="px-3.5 py-2.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Observed TDEE
           </div>
@@ -149,7 +149,7 @@ export function WeeklyCheckInCard({
           </div>
         </div>
 
-        <div className="rounded-xl bg-surface-sub/80 border border-border/40 px-3.5 py-2.5">
+        <div className="px-3.5 py-2.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Weekly Trend Rate
           </div>
@@ -158,7 +158,7 @@ export function WeeklyCheckInCard({
           </div>
         </div>
 
-        <div className="rounded-xl bg-surface-sub/80 border border-border/40 px-3.5 py-2.5">
+        <div className="px-3.5 py-2.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Daily Target
           </div>

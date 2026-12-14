@@ -63,8 +63,12 @@ export function MealSlotsView() {
   const yesterdayDate = offsetIsoDate(activeDate, -1);
   const yesterdayLogs = useLiveQuery(() => db.foodLogs.where('date').equals(yesterdayDate).toArray(), [yesterdayDate]);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
+  const activeTrainingDay = useLiveQuery(() => db.trainingDays.get(activeDate), [activeDate]);
 
-  const activeGoals = useMemo(() => resolveGoalsForDate(userGoals ?? FALLBACK_GOALS, activeDate), [userGoals, activeDate]);
+  const activeGoals = useMemo(
+    () => resolveGoalsForDate(userGoals ?? FALLBACK_GOALS, activeDate, { isTrainingDay: Boolean(activeTrainingDay && activeTrainingDay.sessionCount > 0) }),
+    [userGoals, activeDate, activeTrainingDay]
+  );
   const logs = useMemo(() => todayLogs ?? [], [todayLogs]);
   const sortedLogs = useMemo(() => [...logs].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), [logs]);
   const yesterdayEntries = yesterdayLogs ?? [];
@@ -240,7 +244,7 @@ export function MealSlotsView() {
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 items-start animate-card-enter">
       <aside
         aria-label="Daily nutrition totals"
-        className="md:col-span-5 lg:col-span-4 md:sticky md:top-[max(1.5rem,env(safe-area-inset-top))] bg-card border border-border/50 rounded-2xl p-4 sm:p-5 grid grid-cols-1 gap-4"
+        className="md:col-span-5 lg:col-span-4 md:sticky md:top-[4.5rem] bg-card border border-border rounded-xl p-4 sm:p-5 grid grid-cols-1 gap-4"
       >
         <div className="space-y-3">
           <div className="flex items-start justify-between gap-2">
@@ -251,7 +255,7 @@ export function MealSlotsView() {
                 <span className="text-xs font-normal text-muted-foreground">/ {activeGoals.dailyCalories.toLocaleString()} kcal</span>
               </div>
             </div>
-            <span className={`text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full bg-surface-sub shrink-0 ${remainingCal < 0 ? 'text-[var(--neutral-over)]' : 'text-[var(--macro-calories)]'}`}>
+            <span className={`text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md bg-surface-sub border border-border shrink-0 ${remainingCal < 0 ? 'text-[var(--neutral-over)]' : 'text-[var(--macro-calories)]'}`}>
               {remainingCal < 0 ? `+${Math.abs(remainingCal).toLocaleString()} surplus` : `${remainingCal.toLocaleString()} left`}
             </span>
           </div>
@@ -311,7 +315,7 @@ export function MealSlotsView() {
             )}
             <DiaryViewToggle value={diaryViewMode} onChange={setDiaryViewMode} />
             {isSelectMode && sortedLogs.length > 0 && (
-              <button type="button" onClick={handleToggleSelectAll} className="touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs text-foreground font-medium">
+              <button type="button" onClick={handleToggleSelectAll} className="touch-target h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium flex items-center gap-1.5">
                 <span>{activeSelectedEntries.length === sortedLogs.length ? 'Clear' : 'Select All'}</span>
               </button>
             )}
@@ -320,8 +324,8 @@ export function MealSlotsView() {
                 type="button"
                 onClick={handleToggleSelectMode}
                 aria-pressed={isSelectMode}
-                className={`touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                  isSelectMode ? 'bg-foreground text-background shadow-xs' : 'bg-surface-sub hover:bg-surface-elevated text-foreground'
+                className={`touch-target flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold ${
+                  isSelectMode ? 'liquid-pill-primary' : 'liquid-pill-glass text-foreground'
                 }`}
               >
                 {isSelectMode ? (
@@ -337,7 +341,7 @@ export function MealSlotsView() {
                   type="button"
                   onClick={() => { triggerHaptic(6); setIsCopyDrawerOpen(true); }}
                   aria-label="Copy From Date"
-                  className="touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs text-foreground font-medium"
+                  className="touch-target flex items-center gap-1.5 h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium"
                 >
                   <Calendar className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                   <span>Copy From Date</span>
@@ -347,7 +351,7 @@ export function MealSlotsView() {
                     type="button"
                     onClick={handleCopyYesterday}
                     aria-label="Copy Yesterday"
-                    className="touch-target tactile-press flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-surface-elevated text-xs text-foreground font-medium"
+                    className="touch-target flex items-center gap-1.5 h-8 px-2.5 rounded-lg liquid-pill-glass text-xs text-foreground font-medium"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
                     <span>Copy Yesterday</span>
@@ -358,7 +362,7 @@ export function MealSlotsView() {
                   type="button"
                   onClick={() => openSheet('search')}
                   aria-label="Add food"
-                  className="touch-target tactile-press flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-sub hover:bg-foreground hover:text-background text-xs font-semibold text-foreground"
+                  className="touch-target flex items-center gap-1 h-8 px-3 rounded-lg liquid-pill-primary text-xs font-semibold"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -472,7 +476,7 @@ export function MealSlotsView() {
                     type="date"
                     value={copyTargetDate}
                     onChange={(e) => setCopyTargetDate(e.target.value)}
-                    className="px-2.5 py-1 text-base sm:text-xs font-medium tabular-nums rounded-lg bg-card border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="px-2.5 py-1 text-base sm:text-xs font-medium tabular-nums rounded-lg bg-card border border-border text-foreground focus:ring-2 focus:ring-ring"
                   />
                   <button
                     type="button"

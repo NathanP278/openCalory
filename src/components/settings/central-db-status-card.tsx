@@ -72,15 +72,15 @@ export function CentralDbStatusCard() {
   })();
 
   return (
-    <section className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5">
+    <section className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
             <Cloud className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-foreground tracking-tight">
+            <h2 className="text-sm font-semibold text-foreground tracking-tight">
               Cloud Sync &amp; Storage
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -93,7 +93,7 @@ export function CentralDbStatusCard() {
           type="button"
           onClick={handleSync}
           disabled={isSyncing}
-          className="touch-target tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-sub text-foreground hover:bg-surface-elevated disabled:opacity-50 shrink-0"
+          className="touch-target inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold liquid-pill-glass text-foreground disabled:opacity-50 shrink-0"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`}
@@ -115,10 +115,10 @@ export function CentralDbStatusCard() {
 
       {/* Status Details */}
       {!syncAuthLocked && (status || error) && (
-        <div className="bg-surface-sub rounded-xl p-3 space-y-2 text-xs">
+        <div className="bg-surface-sub border border-border rounded-lg overflow-hidden text-xs">
           {status && (
             <>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border">
                 <span className="text-muted-foreground">Storage Engine:</span>
                 {status.configured ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--macro-carbs)] text-right">
@@ -133,32 +133,32 @@ export function CentralDbStatusCard() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
-                <div className="bg-card rounded-lg px-2.5 py-1.5 text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border">
+                <div className="px-2 py-2 text-center">
                   <div className="text-[10px] text-muted-foreground">Logs</div>
                   <div className="text-xs font-semibold tabular-nums text-foreground">
                     {status.counts.foodLogs}
                   </div>
                 </div>
-                <div className="bg-card rounded-lg px-2.5 py-1.5 text-center">
+                <div className="px-2 py-2 text-center">
                   <div className="text-[10px] text-muted-foreground">Recipes</div>
                   <div className="text-xs font-semibold tabular-nums text-foreground">
                     {status.counts.customRecipes}
                   </div>
                 </div>
-                <div className="bg-card rounded-lg px-2.5 py-1.5 text-center">
-                  <div className="text-[10px] text-muted-foreground">Cached Foods</div>
+                <div className="px-2 py-2 text-center">
+                  <div className="text-[10px] text-muted-foreground">Cached</div>
                   <div className="text-xs font-semibold tabular-nums text-foreground">
                     {status.counts.foodsCache}
                   </div>
                 </div>
-                <div className="bg-card rounded-lg px-2.5 py-1.5 text-center">
+                <div className="px-2 py-2 text-center">
                   <div className="text-[10px] text-muted-foreground">Weigh-Ins</div>
                   <div className="text-xs font-semibold tabular-nums text-foreground">
                     {status.counts.weightLogs ?? 0}
                   </div>
                 </div>
-                <div className="bg-card rounded-lg px-2.5 py-1.5 text-center col-span-2 sm:col-span-1">
+                <div className="px-2 py-2 text-center col-span-2 sm:col-span-1">
                   <div className="text-[10px] text-muted-foreground">Pinned</div>
                   <div className="text-xs font-semibold tabular-nums text-foreground">
                     {status.counts.pinnedFoods ?? 0}
@@ -169,7 +169,7 @@ export function CentralDbStatusCard() {
           )}
 
           {error && (
-            <div className="pt-1 text-[11px] text-[var(--neutral-over)] bg-card p-2.5 rounded-xl space-y-1">
+            <div className="p-2.5 text-[11px] text-[var(--neutral-over)] border-t border-border space-y-1">
               <p className="break-all">{error}</p>
               <p className="text-muted-foreground">
                 Verify your Turso database URL and auth token, or restart the local server before retrying.
@@ -179,15 +179,15 @@ export function CentralDbStatusCard() {
         </div>
       )}
 
-      {/* Developer / Self-Hosting Setup Disclosure */}
-      <details className="group rounded-xl bg-surface-sub/60 border border-border/50 px-3 py-2 text-[11px] text-muted-foreground">
+      {/* Database Setup Disclosure */}
+      <details className="group rounded-lg bg-surface-sub border border-border px-3 py-2 text-[11px] text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground select-none list-none flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck
               className="w-3.5 h-3.5 text-[var(--macro-carbs)] shrink-0"
               aria-hidden="true"
             />
-            <span>Developer / Self-Hosting Setup</span>
+            <span>Database Setup</span>
           </span>
           <span className="text-[10px] text-muted-foreground group-open:hidden">Show</span>
           <span className="text-[10px] text-muted-foreground hidden group-open:inline">Hide</span>

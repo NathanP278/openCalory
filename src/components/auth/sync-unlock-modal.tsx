@@ -102,7 +102,7 @@ export function SyncUnlockCard({
             placeholder="Enter sync passphrase"
             autoComplete="current-password"
             disabled={isSubmitting}
-            className="w-full h-9 pl-8 pr-3 rounded-xl bg-card border border-border/60 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-border-focus"
+            className="w-full h-9 pl-8 pr-3 rounded-xl bg-card border border-border/60 text-xs text-foreground placeholder:text-muted-foreground focus:border-border-focus"
           />
         </div>
         <button

@@ -138,7 +138,7 @@ export function RecipePortionPickerModal({ recipe, date, onClose, onLogged }: Re
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md surface-elevated-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-sheet-in sm:animate-modal-in"
+        className="w-full max-w-md surface-elevated-sheet rounded-t-2xl sm:rounded-xl flex flex-col overflow-hidden animate-sheet-in sm:animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mt-3 mb-1 shrink-0 sm:hidden" aria-hidden="true" />
@@ -238,7 +238,7 @@ export function RecipePortionPickerModal({ recipe, date, onClose, onLogged }: Re
                 step="any"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
-                className="w-full bg-surface-sub rounded-xl pl-8 pr-16 py-2 text-base sm:text-xs text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring tabular-nums"
+                className="w-full bg-surface-sub rounded-xl pl-8 pr-16 py-2 text-base sm:text-xs text-foreground focus:ring-2 focus:ring-ring tabular-nums"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground font-medium">
                 {mode === 'servings' ? (safeAmount === 1 ? 'serving' : 'servings') : 'g'}
@@ -274,7 +274,7 @@ export function RecipePortionPickerModal({ recipe, date, onClose, onLogged }: Re
               placeholder="Add a note (optional)..."
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+              className="w-full bg-surface-sub rounded-xl px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
             />
           </div>
 

@@ -45,7 +45,7 @@ const CONNECT_MODES = [
 ] as const;
 
 const INPUT_CLS =
-  'w-full h-10 px-3.5 text-sm tabular-nums rounded-xl bg-surface-sub border border-border/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring';
+  'w-full h-10 px-3.5 text-sm tabular-nums rounded-xl bg-surface-sub border border-border/60 text-foreground focus:ring-2 focus:ring-ring';
 const cardCls = (selected: boolean, base = 'bg-surface-sub/60') =>
   selected ? 'bg-surface-card border-foreground/45 ring-1 ring-foreground/25' : `${base} border-border/60 hover:border-border-focus`;
 
@@ -471,7 +471,7 @@ export function OnboardingStepFoodStyle({
           placeholder="e.g. No cilantro, quick weekday lunches"
           value={dietaryNote}
           onChange={(e) => onNoteChange(e.target.value)}
-          className="w-full h-10 px-3.5 text-sm rounded-xl bg-surface-sub border border-border/60 text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full h-10 px-3.5 text-sm rounded-xl bg-surface-sub border border-border/60 text-foreground placeholder:text-muted-foreground/70 focus:ring-2 focus:ring-ring"
         />
       </div>
     </>
@@ -533,7 +533,7 @@ export function OnboardingStepPlanReveal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={noMotion ? { duration: 0.14 } : SPRING_EXPRESSIVE}
         data-testid="onboarding-calories-reveal"
-        className="rounded-3xl surface-glass-card p-5 text-center space-y-1"
+        className="rounded-xl surface-glass-card p-5 text-center space-y-1"
       >
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--macro-calories)]">
           <Flame className="w-3.5 h-3.5" aria-hidden="true" />
@@ -603,7 +603,7 @@ export function OnboardingStepPlanReveal({
                   value={val}
                   onChange={(e) => onChange(e.target.value)}
                   onBlur={onBlur}
-                  className="w-full h-9 px-3 text-sm tabular-nums rounded-xl bg-card border border-border/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full h-9 px-3 text-sm tabular-nums rounded-xl bg-card border border-border/60 text-foreground focus:ring-2 focus:ring-ring"
                 />
               </div>
             ))}

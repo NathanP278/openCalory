@@ -67,10 +67,10 @@ function MicroRow({ item, onSelect, hidden = false }: { item: MicroMetric; onSel
           max={100}
           value={safePercent}
           aria-label={`${item.name} RDA progress`}
-          style={{ '--progress-bar-fill': fillColor, '--progress-bar-track': 'var(--surface-sub)' } as React.CSSProperties}
+          style={{ '--progress-bar-fill': fillColor, '--progress-bar-track': 'var(--surface-track)' } as React.CSSProperties}
         />
       ) : (
-        <div className="w-full h-1.5 rounded-[3px] bg-surface-sub overflow-hidden" aria-hidden="true">
+        <div className="w-full h-1.5 rounded-[3px] bg-[var(--surface-track)] overflow-hidden" aria-hidden="true">
           {item.consumed > 0 && <div className="h-full rounded-[3px]" style={{ width: '100%', backgroundColor: 'var(--neutral-over)', opacity: 0.35 }} />}
         </div>
       )}
@@ -106,11 +106,11 @@ export function MicronutrientPanel({
   const extraItems = hasCollapsibleTail ? filteredList.slice(6) : [];
   const metCount = useMemo(() => microList.filter((m) => m.target > 0 && m.percent >= 90).length, [microList]);
   const gridClass = columns === 2
-    ? 'grid grid-cols-1 md:grid-cols-2 md:gap-x-6 divide-y divide-border/60 md:divide-y-0 [&>*]:border-b [&>*]:border-border/60 [&>*:last-child]:border-b-0'
-    : 'divide-y divide-border/60';
+    ? 'grid grid-cols-1 md:grid-cols-2 md:gap-x-6 divide-y divide-border md:divide-y-0 [&>*]:border-b [&>*]:border-border [&>*:last-child]:border-b-0'
+    : 'divide-y divide-border';
 
   return (
-    <section aria-label="Micronutrient Targets" className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5 ${className}`}>
+    <section aria-label="Micronutrient Targets" className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold tracking-tight text-foreground">Micronutrient Targets</h2>
@@ -168,7 +168,7 @@ export function MicronutrientPanel({
           type="button"
           onClick={() => { triggerHaptic(6); setIsExpanded((prev) => !prev); }}
           aria-expanded={isExpanded}
-          className="touch-target tactile-press w-full py-2 text-xs text-muted-foreground hover:text-foreground font-medium flex items-center justify-center gap-1 rounded-xl hover:bg-surface-sub"
+          className="touch-target tactile-press w-full py-2 text-xs text-muted-foreground hover:text-foreground font-medium flex items-center justify-center gap-1 rounded-lg hover:bg-surface-elevated"
         >
           <span>{isExpanded ? 'Show Less' : `Show All ${filteredList.length} Micronutrients`}</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />

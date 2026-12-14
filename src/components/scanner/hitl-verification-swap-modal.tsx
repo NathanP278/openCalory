@@ -216,7 +216,7 @@ export function HitlVerificationSwapModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col max-h-[88dvh] animate-sheet-in sm:animate-modal-in"
+        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col max-h-[88dvh] animate-sheet-in sm:animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
@@ -252,7 +252,7 @@ export function HitlVerificationSwapModal({
                 searchDebounceRef.current = setTimeout(() => executeSearch(val), 80);
               }}
               placeholder="Search staples, USDA, or saved foods..."
-              className="w-full pl-9 pr-9 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
+              className="w-full pl-9 pr-9 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
               autoFocus
             />
             {isSearching && (
@@ -312,7 +312,7 @@ export function HitlVerificationSwapModal({
                     value={manual.name}
                     onChange={(e) => setManual((m) => ({ ...m, name: e.target.value }))}
                     required
-                    className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground"
+                    className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -325,7 +325,7 @@ export function HitlVerificationSwapModal({
                       onChange={(e) => setManual((m) => ({ ...m, grams: e.target.value }))}
                       min="1"
                       required
-                      className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground tabular-nums"
+                      className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground tabular-nums"
                     />
                   </div>
                   <div>
@@ -337,7 +337,7 @@ export function HitlVerificationSwapModal({
                       onChange={(e) => setManual((m) => ({ ...m, calories: e.target.value }))}
                       min="0"
                       required
-                      className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground tabular-nums"
+                      className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground tabular-nums"
                     />
                   </div>
                 </div>

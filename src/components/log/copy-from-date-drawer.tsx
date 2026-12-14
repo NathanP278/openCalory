@@ -113,7 +113,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={isTest ? undefined : { opacity: 0, y: 36, scale: 0.95 }}
         transition={SPRING_SHEET}
-        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] flex flex-col"
+        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
@@ -148,7 +148,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
                 type="date"
                 value={sourceDate}
                 onChange={(e) => handleSourceDateChange(e.target.value)}
-                className="px-2.5 py-1.5 text-base sm:text-xs font-medium tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                className="px-2.5 py-1.5 text-base sm:text-xs font-medium tabular-nums rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
               />
             </div>
 

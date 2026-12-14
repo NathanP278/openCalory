@@ -52,7 +52,7 @@ function MacroColumnBar({
   return (
     <div className="flex flex-col items-center gap-1.5 min-w-0">
       <span className="text-xs font-medium text-muted-foreground truncate">{label}</span>
-      <div className="relative w-full h-1.5 rounded-full bg-surface-sub overflow-hidden">
+      <div className="relative w-full h-1.5 rounded-full bg-[var(--surface-track)] overflow-hidden">
         <progress className="sr-only" max={100} value={clampedPct} aria-label={`${label} progress`} />
         <motion.div
           aria-hidden="true"
@@ -127,7 +127,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
         if (dx < 0 && heroView === 'daily') switchHeroView('weekly');
         if (dx > 0 && heroView === 'weekly') switchHeroView('daily');
       }}
-      className={`hero-container rounded-2xl bg-card border border-border/50 p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-4 min-w-0 ${className}`}
+      className={`hero-container rounded-xl bg-card border border-border p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-4 min-w-0 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
         <h2 className="flex-1 text-base font-bold tracking-tight text-foreground truncate min-w-0">
@@ -138,8 +138,8 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
           ariaLabel="Nutrition hero view"
           value={heroView}
           onChange={switchHeroView}
-          className="bg-surface-sub/90 p-1 shrink-0"
-          buttonClassName="px-3 py-1.5 sm:py-1 text-xs sm:text-[11px]"
+          className="bg-surface-sub p-0.5 shrink-0"
+          buttonClassName="px-2.5 py-1 text-xs sm:text-[11px]"
           options={[
             { value: 'daily', id: 'hero-daily-tab', label: 'Today' },
             { value: 'weekly', id: 'hero-weekly-tab', label: '7-Day' },
@@ -173,7 +173,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
             <div className="relative flex items-center justify-center hero-arc-box shrink-0">
               <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full overflow-visible" aria-label={`Calorie intake ${calories.consumed} of ${calories.target} kcal`}>
                 <circle
-                  cx={cx} cy={cy} r={radius} fill="none" stroke="var(--surface-sub)" strokeWidth={strokeWidth}
+                  cx={cx} cy={cy} r={radius} fill="none" stroke="var(--surface-track)" strokeWidth={strokeWidth}
                   strokeDasharray={`${arcSpan} ${circumference}`} strokeLinecap="round" transform={`rotate(150 ${cx} ${cy})`}
                 />
                 {activeSpan > 0 && (
@@ -214,7 +214,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
 
           <div className="flex items-center justify-center text-xs text-muted-foreground tabular-nums">
             <span>
-              Fiber: <strong className="text-foreground font-semibold">{formatMetricVal(fiber, mode)}</strong> / {fiber.target.toLocaleString()}g
+              Fiber: <strong className="font-semibold text-[var(--macro-fiber)]">{formatMetricVal(fiber, mode)}</strong> / {fiber.target.toLocaleString()}g
             </span>
           </div>
         </div>
@@ -245,13 +245,13 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
                     tabIndex={heroView === 'weekly' ? 0 : -1}
                     onClick={() => onSelectDate?.(day.date)}
                     disabled={!onSelectDate}
-                    className={`tactile-press min-h-[44px] flex flex-col items-center gap-1.5 py-1.5 px-1 rounded-xl transition-colors ${
-                      day.isSelected ? 'border border-foreground/45 bg-surface-sub/45' : 'border border-transparent hover:bg-surface-sub/35'
+                    className={`tactile-press min-h-[44px] flex flex-col items-center gap-1.5 py-1.5 px-1 rounded-lg transition-colors ${
+                      day.isSelected ? 'border border-border-focus bg-surface-elevated' : 'border border-transparent hover:bg-surface-sub'
                     }`}
                     aria-label={`Select ${day.date}`}
                   >
                     {bars.map((bar, idx) => (
-                      <div key={idx} className="w-2 h-6 rounded-sm bg-surface-sub overflow-hidden">
+                      <div key={idx} className="w-2 h-6 rounded-sm bg-[var(--surface-track)] overflow-hidden">
                         <div className="w-full h-full rounded-sm macro-bar-fill-y" style={{ transform: `scaleY(${bar.pct / 100})`, backgroundColor: bar.color }} />
                       </div>
                     ))}

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Check, Scale, X } from 'lucide-react';
 import { db, generateId } from '@/lib/db/opencalory-db';
-import { useLoggerStore } from '@/stores/logger-store';
+import { useLoggerStore, type WeightPrefillDraft } from '@/stores/logger-store';
 import { EASE_EXPRESSIVE, SPRING_SHEET, isTestEnvironment, triggerHaptic } from '@/lib/motion';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { KG_TO_LB, kgToLb, lbToKg, resolveUnitSystem } from '@/lib/nutrition/unit-conversion';
@@ -15,6 +15,7 @@ export { KG_TO_LB };
 export interface WeighInDrawerProps {
   open: boolean;
   initialEntry?: WeightLogEntry | null;
+  prefill?: WeightPrefillDraft | null;
   defaultDate?: string;
   onClose: () => void;
   onSaved?: (entry: WeightLogEntry) => void;
@@ -39,16 +40,22 @@ export function buildRecordedAtForDate(
 const formatWeightForUnit = (weightKg: number, unit: 'kg' | 'lb'): string =>
   String(Number((unit === 'lb' ? kgToLb(weightKg) : weightKg).toFixed(2)));
 
-function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<WeighInDrawerProps, 'open'>) {
+function WeighInContent({ initialEntry, prefill, defaultDate, onClose, onSaved }: Omit<WeighInDrawerProps, 'open'>) {
   const storeDate = useLoggerStore((s) => s.activeDate);
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
-  const effectiveDefaultDate = initialEntry?.date ?? defaultDate ?? storeDate ?? getTodayIsoDate();
+  const effectiveDefaultDate = initialEntry?.date ?? prefill?.date ?? defaultDate ?? storeDate ?? getTodayIsoDate();
 
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
-  const [weightStr, setWeightStr] = useState(() => (initialEntry ? formatWeightForUnit(initialEntry.weightKg, 'kg') : ''));
+  const [weightStr, setWeightStr] = useState(() =>
+    initialEntry
+      ? formatWeightForUnit(initialEntry.weightKg, 'kg')
+      : prefill
+        ? formatWeightForUnit(prefill.weightKg, 'kg')
+        : ''
+  );
   const [date, setDate] = useState(effectiveDefaultDate);
   const [bodyFatStr, setBodyFatStr] = useState('');
-  const [note, setNote] = useState(initialEntry?.note ?? '');
+  const [note, setNote] = useState(initialEntry?.note ?? prefill?.note ?? '');
   const [hasUserEditedWeight, setHasUserEditedWeight] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -64,8 +71,9 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
         if (preferredUnit !== 'kg' && !hasUserEditedWeight) {
           setUnit(preferredUnit);
           if (initialEntry) setWeightStr(formatWeightForUnit(initialEntry.weightKg, preferredUnit));
+          else if (prefill) setWeightStr(formatWeightForUnit(prefill.weightKg, preferredUnit));
         }
-        if (!initialEntry && !hasUserEditedWeight && weightStr === '') {
+        if (!initialEntry && !prefill && !hasUserEditedWeight && weightStr === '') {
           const sorted = [...allWeights].sort((a, b) =>
             a.date !== b.date
               ? b.date.localeCompare(a.date)
@@ -149,7 +157,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
         date: targetDate,
         weightKg,
         ...(combinedNote ? { note: combinedNote } : {}),
-        source: initialEntry?.source ?? 'manual',
+        source: initialEntry?.source ?? prefill?.source ?? 'manual',
         recordedAt: buildRecordedAtForDate(targetDate, nowMs, initialEntry),
         createdAt: initialEntry?.createdAt ?? nowMs,
         updatedAt: nowMs,
@@ -203,13 +211,13 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={isTest ? undefined : { opacity: 0, y: 36, scale: 0.95 }}
         transition={SPRING_SHEET}
-        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] flex flex-col"
+        className="w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="shrink-0 flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)]">
+            <div className="w-8 h-8 rounded-lg bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)]">
               <Scale className="w-4 h-4" aria-hidden="true" />
             </div>
             <div>
@@ -221,25 +229,33 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
             type="button"
             onClick={onClose}
             aria-label="Close weigh-in drawer"
-            className="touch-target tactile-press p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+            className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="pt-4 space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
-          <div className="bg-surface-sub border border-border rounded-2xl p-3.5 space-y-3">
+          {prefill && !initialEntry && (
+            <div
+              data-testid="suite-weight-prefill-notice"
+              className="px-3 py-2 rounded-lg bg-surface-sub border border-border text-xs text-muted-foreground"
+            >
+              Prefilled from <strong className="text-foreground">openLyft</strong> — review and confirm below to save.
+            </div>
+          )}
+          <div className="bg-surface-sub border border-border rounded-xl p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="weigh-in-weight-input" className="text-xs font-semibold text-foreground">Body Weight ({unit})</label>
-              <div role="group" aria-label="Unit selector" className="inline-flex items-center p-0.5 rounded-full bg-card border border-border">
+              <div role="group" aria-label="Unit selector" className="inline-flex items-center p-0.5 rounded-lg bg-card border border-border">
                 {(['kg', 'lb'] as const).map((u) => (
                   <button
                     key={u}
                     type="button"
                     onClick={() => handleUnitToggle(u)}
                     aria-pressed={unit === u}
-                    className={`tactile-press px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-                      unit === u ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
+                    className={`tactile-press px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                      unit === u ? 'segmented-pill-active' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {u}
@@ -259,7 +275,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
                 value={weightStr}
                 onChange={(e) => { setHasUserEditedWeight(true); setWeightStr(e.target.value); }}
                 placeholder={unit === 'lb' ? '165.0' : '75.0'}
-                className="w-full px-3.5 py-2.5 text-xl font-bold tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                className="w-full px-3.5 py-2.5 text-xl font-bold tabular-nums rounded-lg bg-card border border-border text-foreground"
               />
               {convertedPreview && (
                 <span className="absolute right-3.5 text-xs font-medium tabular-nums text-muted-foreground pointer-events-none">
@@ -274,7 +290,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
                   key={delta}
                   type="button"
                   onClick={() => handleStep(delta)}
-                  className="tactile-press py-1.5 px-2 rounded-xl bg-card border border-border hover:border-border-focus text-xs font-semibold tabular-nums text-foreground"
+                  className="tactile-press py-1.5 px-2 rounded-lg bg-card border border-border hover:border-border-focus text-xs font-semibold tabular-nums text-foreground"
                 >
                   {delta > 0 ? `+${delta}` : String(delta)}
                 </button>
@@ -291,7 +307,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                className="w-full px-3 py-2 text-base sm:text-sm tabular-nums rounded-lg bg-surface-sub border border-border text-foreground"
               />
             </div>
             <div>
@@ -305,7 +321,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
                 value={bodyFatStr}
                 onChange={(e) => setBodyFatStr(e.target.value)}
                 placeholder="e.g. 15.0"
-                className="w-full px-3 py-2 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/50"
+                className="w-full px-3 py-2 text-base sm:text-sm tabular-nums rounded-lg bg-surface-sub border border-border text-foreground placeholder:text-muted-foreground/50"
               />
             </div>
           </div>
@@ -319,12 +335,12 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Fasted morning weigh-in, post-travel"
-              className="w-full px-3 py-2 text-base sm:text-sm rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/50"
+              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg bg-surface-sub border border-border text-foreground placeholder:text-muted-foreground/50"
             />
           </div>
 
           {errorMessage && (
-            <div role="alert" className="p-2.5 rounded-xl bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2">
+            <div role="alert" className="p-2.5 rounded-lg bg-surface-sub border border-border text-[var(--neutral-over)] text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
@@ -333,7 +349,7 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
           <button
             type="submit"
             disabled={isSaving}
-            className="tactile-press w-full py-2.5 px-4 rounded-full bg-foreground text-background font-semibold text-xs hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+            className="w-full h-10 px-4 rounded-lg liquid-pill-primary font-semibold text-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{initialEntry ? 'Update Weigh-In' : 'Save Weigh-In'}</span>
@@ -344,13 +360,14 @@ function WeighInContent({ initialEntry, defaultDate, onClose, onSaved }: Omit<We
   );
 }
 
-export function WeighInDrawer({ open, initialEntry, defaultDate, onClose, onSaved }: WeighInDrawerProps) {
+export function WeighInDrawer({ open, initialEntry, prefill, defaultDate, onClose, onSaved }: WeighInDrawerProps) {
   return (
     <AnimatePresence>
       {open && (
         <WeighInContent
-          key={`${initialEntry?.id ?? 'new'}-${defaultDate ?? ''}`}
+          key={`${initialEntry?.id ?? 'new'}-${prefill ? `${prefill.date}-${prefill.weightKg}` : ''}-${defaultDate ?? ''}`}
           initialEntry={initialEntry}
+          prefill={prefill}
           defaultDate={defaultDate}
           onClose={onClose}
           onSaved={onSaved}

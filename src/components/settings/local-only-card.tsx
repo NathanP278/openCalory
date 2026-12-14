@@ -46,16 +46,16 @@ export function LocalOnlyCard() {
   return (
     <section
       data-testid="local-only-card"
-      className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5"
+      className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5"
     >
       {/* Header + Primary Control */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
             <HardDrive className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-foreground tracking-tight">
+            <h2 className="text-sm font-semibold text-foreground tracking-tight">
               Local-Only Mode
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -67,7 +67,7 @@ export function LocalOnlyCard() {
         {isLockedByServer ? (
           <span
             data-testid="local-only-server-badge"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-sub border border-border text-[11px] font-semibold text-foreground shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-sub border border-border text-[11px] font-semibold text-foreground shrink-0"
           >
             <Lock
               className="w-3 h-3 text-[var(--macro-calories)] shrink-0"
@@ -83,23 +83,25 @@ export function LocalOnlyCard() {
             aria-label="Local-Only Mode"
             disabled={isCheckingSession}
             onClick={() => void handleToggleLocalOnly()}
-            className={`touch-target relative inline-flex items-center justify-center px-1.5 py-2 -my-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 shrink-0`}
+            className="touch-target relative inline-flex items-center justify-center px-1.5 py-2 -my-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60 shrink-0"
           >
             <span
               className={`relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-200 ${
                 isLocalOnly
-                  ? "bg-[var(--macro-calories)] border-[var(--macro-calories)]/80"
-                  : "bg-surface-sub border-border"
+                  ? "bg-[var(--macro-calories)] border-[var(--macro-calories)]"
+                  : "bg-surface-elevated border-border-focus"
               }`}
             >
               <span
-                className={`inline-flex h-5 w-5 items-center justify-center rounded-full bg-background shadow-sm transition-transform duration-200 ${
-                  isLocalOnly ? "translate-x-[21px]" : "translate-x-[2px]"
+                className={`inline-flex h-4 w-4 items-center justify-center rounded-full shadow-xs transition-transform duration-200 ${
+                  isLocalOnly
+                    ? "translate-x-[23px] bg-primary-foreground"
+                    : "translate-x-[3px] bg-foreground/85"
                 }`}
               >
                 {isCheckingSession && (
                   <Loader2
-                    className="w-3 h-3 animate-spin text-muted-foreground"
+                    className="w-2.5 h-2.5 animate-spin text-muted-foreground"
                     aria-hidden="true"
                   />
                 )}
@@ -140,18 +142,20 @@ export function LocalOnlyCard() {
             aria-checked={allowOnlineFoodSearch}
             aria-label="Allow online food & barcode search"
             onClick={handleToggleOnlineFoodSearch}
-            className="touch-target relative inline-flex items-center justify-center px-1.5 py-2 -my-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0"
+            className="touch-target relative inline-flex items-center justify-center px-1.5 py-2 -my-1.5 rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background shrink-0"
           >
             <span
               className={`relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-200 ${
                 allowOnlineFoodSearch
-                  ? "bg-[var(--macro-carbs)] border-[var(--macro-carbs)]/80"
-                  : "bg-card border-border"
+                  ? "bg-[var(--macro-carbs)] border-[var(--macro-carbs)]"
+                  : "bg-surface-elevated border-border-focus"
               }`}
             >
               <span
-                className={`inline-block h-5 w-5 rounded-full bg-background shadow-sm transition-transform duration-200 ${
-                  allowOnlineFoodSearch ? "translate-x-[21px]" : "translate-x-[2px]"
+                className={`inline-block h-4 w-4 rounded-full shadow-xs transition-transform duration-200 ${
+                  allowOnlineFoodSearch
+                    ? "translate-x-[23px] bg-primary-foreground"
+                    : "translate-x-[3px] bg-foreground/85"
                 }`}
               />
             </span>

@@ -58,7 +58,7 @@ export function NutrientContributorsSheet({
       onClose={onClose}
       ariaLabel={`Top Contributors: ${nutrientLabel}`}
       align="sheet"
-      panelClassName="w-full max-w-md mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[85dvh] flex flex-col"
+      panelClassName="w-full max-w-md mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 max-h-[85dvh] flex flex-col"
     >
       <div
         className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden"

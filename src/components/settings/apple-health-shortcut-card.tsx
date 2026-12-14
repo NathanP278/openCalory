@@ -164,10 +164,10 @@ export function AppleHealthShortcutCard() {
   ].join('\n\n');
 
   return (
-    <section aria-label="Apple Health iOS Shortcut" className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3.5">
+    <section aria-label="Apple Health iOS Shortcut" className="bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">

@@ -122,13 +122,13 @@ const CYCLING_COLUMNS: Array<{ field: keyof DailyMacroTargets; suffix: string; h
 ];
 
 const FIELD_INPUT_CLS =
-  'w-full h-10 px-3.5 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow';
+  'w-full h-10 px-3 text-base sm:text-sm tabular-nums rounded-lg bg-surface-sub border border-border text-foreground transition-colors';
 const SELECT_CLS =
-  'w-full h-10 px-3.5 text-base sm:text-sm rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow';
+  'w-full h-10 px-3 text-base sm:text-sm rounded-lg bg-surface-sub border border-border text-foreground transition-colors';
 const MICRO_INPUT_CLS =
-  'w-full h-9 px-2.5 text-xs tabular-nums rounded-xl bg-card border border-border/50 focus:outline-none focus:ring-1 focus:ring-ring text-foreground';
+  'w-full h-9 px-2.5 text-xs tabular-nums rounded-lg bg-surface-sub border border-border text-foreground';
 const DAY_INPUT_CLS =
-  'w-full h-8 px-2 text-xs tabular-nums rounded-lg bg-card border border-border/50 text-foreground focus:outline-none focus:ring-1 focus:ring-ring';
+  'w-full h-8 px-2 text-xs tabular-nums rounded-md bg-surface-sub border border-border text-foreground';
 
 const formatWeightInput = (weightKg: number, unitSystem: UnitSystem): string =>
   Number.isFinite(weightKg) && weightKg > 0
@@ -189,6 +189,7 @@ export function GoalsCalculatorForm() {
   const [cyclingExpanded, setCyclingExpanded] = useState(false);
   const [weeklyCyclingEnabled, setWeeklyCyclingEnabled] = useState(false);
   const [weeklySchedule, setWeeklySchedule] = useState<Record<WeekdayKey, DailyMacroTargets> | null>(null);
+  const [trainingDayCyclingEnabled, setTrainingDayCyclingEnabled] = useState(false);
   const [microsExpanded, setMicrosExpanded] = useState(false);
   const [microTargets, setMicroTargets] = useState<Record<string, number>>(buildDefaultMicroTargets);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -244,6 +245,7 @@ export function GoalsCalculatorForm() {
         );
         setWeeklyCyclingEnabled(cyclingEnabled);
         setWeeklySchedule(loadedSchedule);
+        setTrainingDayCyclingEnabled(Boolean(goals.trainingDayCyclingEnabled));
         setMicroTargets({ ...buildDefaultMicroTargets(), ...(goals.micronutrientTargets ?? {}) });
       } catch (err) {
         console.error('Failed to load user goals profile:', err);
@@ -417,6 +419,7 @@ export function GoalsCalculatorForm() {
         weightUnit,
         weeklyCyclingEnabled,
         weeklySchedule: weeklyCyclingEnabled ? resolvedWeeklySchedule : existing?.weeklySchedule,
+        trainingDayCyclingEnabled,
         profile,
         updatedAt: Date.now(),
       };
@@ -452,10 +455,10 @@ export function GoalsCalculatorForm() {
   );
 
   return (
-    <section className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-4">
+    <section className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
             <Calculator className="w-4 h-4" aria-hidden="true" />
           </div>
           <div>
@@ -471,7 +474,7 @@ export function GoalsCalculatorForm() {
               triggerHaptic(8);
               openOnboarding();
             }}
-            className="touch-target tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full liquid-pill-glass text-xs font-semibold text-foreground"
+            className="touch-target inline-flex items-center gap-1.5 h-8 px-3 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
             <span>Redo Guided Setup</span>
@@ -480,7 +483,7 @@ export function GoalsCalculatorForm() {
           <div
             role="tablist"
             aria-label="Target calculation mode"
-            className="inline-flex items-center p-1 rounded-full bg-surface-sub border border-border/40"
+            className="inline-flex items-center p-0.5 rounded-lg bg-surface-sub border border-border"
           >
             {([['calculator', 'Calculator'], ['custom', 'Custom Targets']] as const).map(([mode, label]) => (
               <button
@@ -489,9 +492,9 @@ export function GoalsCalculatorForm() {
                 role="tab"
                 aria-selected={targetMode === mode}
                 onClick={() => handleModeSwitch(mode)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                   targetMode === mode
-                    ? 'bg-foreground text-background shadow-xs'
+                    ? 'segmented-pill-active'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -502,24 +505,24 @@ export function GoalsCalculatorForm() {
         </div>
       </div>
 
-      <div className="bg-surface-sub rounded-2xl p-3.5 sm:p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-lg bg-surface-sub border border-border overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-border">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground">
               {!hasSavedGoals && targetMode === 'calculator' ? 'Calculator Preview' : 'Active Daily Targets'}
             </span>
             {!hasSavedGoals && targetMode === 'calculator' && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-card text-muted-foreground border border-border/60">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-card text-muted-foreground border border-border">
                 Unsaved · Dashboard is on {activeTargets.calories.toLocaleString()} kcal default
               </span>
             )}
             {hasSavedGoals && lastCheckInAt && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--macro-calories)]/15 text-[var(--macro-calories)]">
                 Coached
               </span>
             )}
             {weeklyCyclingEnabled && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-card text-muted-foreground border border-border/50">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-card text-muted-foreground border border-border">
                 Cycling
               </span>
             )}
@@ -533,9 +536,9 @@ export function GoalsCalculatorForm() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
           {SUMMARY_MACRO_CARDS.map(({ key, label, colorCls, Icon }) => (
-            <div key={key} className="p-2.5 rounded-xl bg-card text-center">
+            <div key={key} className="px-3 py-2.5 text-center">
               <div className={`flex items-center justify-center gap-1 text-[11px] ${colorCls} font-semibold`}>
                 <Icon className="w-3 h-3" aria-hidden={true} />
                 <span>{label}</span>
@@ -547,15 +550,15 @@ export function GoalsCalculatorForm() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-surface-sub/60 border border-border/40 rounded-2xl p-3.5">
-          <div className="sm:col-span-7 space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-surface-sub border border-border rounded-lg p-3.5">
+          <div className="sm:col-span-8 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="goals-rate-delta" className="text-xs font-medium text-muted-foreground">
                 Goal Rate (kcal/day)
               </label>
               <span className="text-[11px] text-muted-foreground tabular-nums">Used by Adaptive Check-Ins</span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
               {GOAL_RATE_PRESETS.map((preset) => (
                 <button
                   key={preset.value}
@@ -564,10 +567,10 @@ export function GoalsCalculatorForm() {
                     setGoalDeltaKcal(preset.value);
                     triggerHaptic(6);
                   }}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums transition-colors ${
+                  className={`h-8 px-2 rounded-md text-xs font-semibold tabular-nums transition-colors shrink-0 ${
                     goalDeltaKcal === preset.value
-                      ? 'bg-foreground text-background'
-                      : 'bg-card text-muted-foreground hover:text-foreground border border-border/50'
+                      ? 'liquid-pill-primary'
+                      : 'bg-card text-muted-foreground hover:text-foreground border border-border'
                   }`}
                 >
                   {preset.label}
@@ -585,20 +588,20 @@ export function GoalsCalculatorForm() {
                   const parsed = parseInt(e.target.value, 10);
                   setGoalDeltaKcal(Number.isFinite(parsed) ? parsed : 0);
                 }}
-                className="w-24 h-8 px-2.5 text-xs tabular-nums rounded-xl bg-card border border-border/50 focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                className="w-[72px] h-8 px-2 text-xs tabular-nums rounded-md bg-card border border-border text-foreground shrink-0"
               />
             </div>
           </div>
 
-          <div className="sm:col-span-5 space-y-2">
+          <div className="sm:col-span-4 space-y-2">
             <span className="block text-xs font-medium text-muted-foreground">Unit System</span>
             <SegmentedControl
               role="group"
               ariaLabel="Unit system"
               value={unitSystem}
               onChange={handleUnitSystemChange}
-              className="w-full p-1 bg-card border border-border/50"
-              buttonClassName="flex-1 px-2.5 py-1.5 text-xs"
+              className="w-full p-0.5 bg-card border border-border"
+              buttonClassName="flex-1 px-2 py-1 text-xs"
               options={UNIT_SYSTEM_OPTIONS}
             />
           </div>
@@ -719,7 +722,7 @@ export function GoalsCalculatorForm() {
                           aria-describedby={heightOutOfRange ? 'goals-height-error' : undefined}
                           onChange={(e) => onVal(e.target.value)}
                           onBlur={handleImperialHeightBlur}
-                          className="w-full h-10 pl-3 pr-7 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:outline-none focus:ring-2 focus:ring-ring text-foreground transition-shadow"
+                          className="w-full h-10 pl-3 pr-7 text-base sm:text-sm tabular-nums rounded-xl bg-surface-sub focus:ring-2 focus:ring-ring text-foreground transition-shadow"
                         />
                         <span aria-hidden="true" className="pointer-events-none absolute right-2.5 text-xs font-medium text-muted-foreground">
                           {suffix}
@@ -803,7 +806,7 @@ export function GoalsCalculatorForm() {
               <button
                 type="button"
                 onClick={handleRecalculateFromFormula}
-                className="tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border/60 hover:bg-surface-elevated text-xs font-semibold text-foreground shrink-0"
+                className="tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border hover:bg-surface-elevated text-xs font-semibold text-foreground shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{recalcNotice ? 'Applied Formula Targets' : 'Recalculate from Mifflin-St Jeor'}</span>
@@ -847,7 +850,7 @@ export function GoalsCalculatorForm() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-border/50 bg-surface-sub/40 overflow-hidden">
+        <div className="rounded-xl border border-border/50 bg-surface-sub/40 overflow-hidden">
           <button
             type="button"
             aria-expanded={cyclingExpanded}
@@ -891,13 +894,29 @@ export function GoalsCalculatorForm() {
                       key={p.id}
                       type="button"
                       onClick={() => handleApplyCyclingPreset(p.id)}
-                      className="px-2.5 py-1 rounded-full bg-card border border-border/50 hover:bg-surface-elevated text-[11px] font-medium text-foreground"
+                      className="px-2.5 py-1 rounded-md bg-card border border-border hover:bg-surface-elevated text-[11px] font-medium text-foreground"
                     >
                       {p.label}
                     </button>
                   ))}
                 </div>
               </div>
+
+              <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
+                <input
+                  id="goals-training-day-cycling"
+                  type="checkbox"
+                  checked={trainingDayCyclingEnabled}
+                  onChange={(e) => {
+                    setTrainingDayCyclingEnabled(e.target.checked);
+                    triggerHaptic(6);
+                  }}
+                  className="w-4 h-4 mt-0.5 rounded accent-[var(--macro-calories)] cursor-pointer shrink-0"
+                />
+                <span>
+                  Automatically use Training-Day targets when <strong className="text-foreground">openLyft</strong> logs a workout on that date
+                </span>
+              </label>
 
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-card border border-border/40 text-xs tabular-nums">
                 <span className="font-medium text-muted-foreground">Weekly Average</span>
@@ -942,7 +961,7 @@ export function GoalsCalculatorForm() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-border/50 bg-surface-sub/40 overflow-hidden">
+        <div className="rounded-xl border border-border/50 bg-surface-sub/40 overflow-hidden">
           <button
             type="button"
             aria-expanded={microsExpanded}
@@ -976,7 +995,7 @@ export function GoalsCalculatorForm() {
                     setMicroTargets(buildDefaultMicroTargets());
                     triggerHaptic(8);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-card border border-border/50 hover:bg-surface-elevated text-[11px] font-medium text-foreground"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-card border border-border hover:bg-surface-elevated text-[11px] font-medium text-foreground"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Reset to Adult RDA Defaults</span>
@@ -1007,7 +1026,7 @@ export function GoalsCalculatorForm() {
         <button
           type="submit"
           disabled={isSaving}
-          className="tactile-press w-full h-11 px-4 rounded-full bg-foreground text-background font-semibold text-sm hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-xs"
+          className="tactile-press w-full h-11 px-4 rounded-lg liquid-pill-primary font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-1.5"
         >
           {savedSuccess ? (
             <span className="animate-check-pop inline-flex items-center gap-1.5">

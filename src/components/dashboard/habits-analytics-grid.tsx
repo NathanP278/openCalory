@@ -31,7 +31,7 @@ const DOT_STATUS: Record<DotIntensity, string> = { logged: 'logged', partial: 'p
 const DOT_TONE: Record<DotIntensity, string> = {
   logged: 'bg-[var(--macro-calories)]',
   partial: 'bg-[var(--macro-calories)]/45',
-  none: 'bg-surface-sub border border-border/40',
+  none: 'bg-surface-elevated',
 };
 
 export interface HabitsAnalyticsGridProps {
@@ -58,21 +58,23 @@ export function HabitsAnalyticsGrid({
     1
   );
 
-  let loggedWeeklyCount = 0, sumCal = 0, sumP = 0, sumF = 0, sumC = 0;
+  let loggedWeeklyCount = 0, sumCal = 0, sumTarget = 0, sumP = 0, sumF = 0, sumC = 0;
   for (const d of weeklyDays) {
     if (d.calories > 0 || d.protein > 0 || d.fat > 0 || d.carbs > 0) {
       loggedWeeklyCount++;
       sumCal += d.calories;
+      sumTarget += d.caloriesTarget > 0 ? d.caloriesTarget : calTarget;
       sumP += d.protein;
       sumF += d.fat;
       sumC += d.carbs;
     }
   }
   const avg7dCalories = loggedWeeklyCount > 0 ? Math.round(sumCal / loggedWeeklyCount) : 0;
+  const avg7dTarget = loggedWeeklyCount > 0 ? Math.round(sumTarget / loggedWeeklyCount) : calTarget;
   const avg7dProtein = loggedWeeklyCount > 0 ? Math.round(sumP / loggedWeeklyCount) : 0;
   const avg7dFat = loggedWeeklyCount > 0 ? Math.round(sumF / loggedWeeklyCount) : 0;
   const avg7dCarbs = loggedWeeklyCount > 0 ? Math.round(sumC / loggedWeeklyCount) : 0;
-  const weeklyBankDelta = loggedWeeklyCount > 0 ? Math.round(sumCal - calTarget * loggedWeeklyCount) : 0;
+  const weeklyBankDelta = loggedWeeklyCount > 0 ? Math.round(sumCal - sumTarget) : 0;
 
   return (
     <div className={`@container/habits h-full flex flex-col justify-between gap-4 sm:gap-5 ${className}`}>
@@ -85,12 +87,12 @@ export function HabitsAnalyticsGrid({
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <Link href="/log" className="min-w-0 rounded-2xl bg-card border border-border/50 p-3.5 sm:p-4 flex flex-col justify-between gap-4 hover:bg-surface-sub/60 tactile-press macro-card-interactive group">
+          <Link href="/log" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-4 tactile-press macro-card-interactive group">
             <div>
               <div className="text-sm font-semibold text-foreground">Calories</div>
               <div className="text-xs text-muted-foreground">Today</div>
             </div>
-            <div className="relative w-full h-3.5 rounded-sm bg-surface-sub overflow-hidden">
+            <div className="relative w-full h-3 rounded-sm bg-[var(--surface-track)] overflow-hidden">
               <motion.div
                 initial={isTestEnvironment() ? false : { scaleX: 0 }}
                 animate={{ scaleX: fillWidthPct / 100 }}
@@ -104,11 +106,11 @@ export function HabitsAnalyticsGrid({
               <span className="text-sm sm:text-base font-bold tabular-nums text-foreground whitespace-nowrap">
                 <AnimatedNumber value={summary.calories.consumed} /> <span className="text-xs font-normal text-muted-foreground">kcal</span>
               </span>
-              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-1 transition-all duration-200 shrink-0" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all duration-150 shrink-0" aria-hidden="true" />
             </div>
           </Link>
 
-          <div className="min-w-0 rounded-2xl bg-card border border-border/50 p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+          <div className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-foreground">Macros</div>
               <div className="text-xs text-muted-foreground">Last 7 Days</div>
@@ -126,14 +128,14 @@ export function HabitsAnalyticsGrid({
                     title={`${day.date}: ${Math.round(day.calories)} kcal`}
                     aria-label={`View ${day.date} (${Math.round(day.calories)} kcal)`}
                     className={`h-full flex items-end justify-center group rounded-md px-0.5 py-0.5 transition-colors ${
-                      day.isSelected ? 'bg-surface-sub/70 ring-1 ring-foreground/30' : 'hover:bg-surface-sub/45'
+                      day.isSelected ? 'bg-surface-elevated ring-1 ring-border-focus' : 'hover:bg-surface-sub'
                     }`}
                   >
                     <motion.div
                       initial={isTestEnvironment() ? false : { scaleY: 0 }}
                       animate={{ scaleY: totalHeightPct / 100 }}
                       transition={{ duration: 0.52, delay: isTestEnvironment() ? 0 : idx * 0.045, ease: EASE_EXPRESSIVE }}
-                      className={`w-full h-full rounded-[3px] overflow-hidden flex flex-col-reverse ${macroSum === 0 ? 'bg-surface-sub opacity-65' : 'group-hover:opacity-90'}`}
+                      className={`w-full h-full rounded-[3px] overflow-hidden flex flex-col-reverse ${macroSum === 0 ? 'bg-[var(--surface-track)]' : 'group-hover:opacity-90'}`}
                       style={{ transformOrigin: 'bottom center' }}
                     >
                       {macroSum > 0 && (
@@ -167,13 +169,13 @@ export function HabitsAnalyticsGrid({
         </div>
 
         <div className="grid grid-cols-1 @[420px]/habits:grid-cols-2 gap-3 sm:gap-4">
-          <div className="min-w-0 rounded-2xl bg-card border border-border/50 p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+          <div className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3">
             <div className="flex items-start justify-between gap-1">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-foreground truncate">Food Logging</div>
                 <div className="text-xs text-muted-foreground">Last 30 Days</div>
               </div>
-              <Link href="/trends" aria-label="Open logging trends" className="touch-target p-1 -mr-1 -mt-0.5 rounded-full text-muted-foreground hover:text-foreground transition-colors shrink-0">
+              <Link href="/trends" aria-label="Open logging trends" className="touch-target p-1 -mr-1 -mt-0.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0">
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
@@ -190,8 +192,8 @@ export function HabitsAnalyticsGrid({
                     data-intensity={intensity}
                     title={label}
                     aria-label={label}
-                    className={`aspect-square w-full rounded-[3px] transition-all duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground ${DOT_TONE[intensity]} ${
-                      idx === thirtyDayDots.length - 1 ? 'ring-1 ring-foreground/45 ring-offset-1 ring-offset-card' : ''
+                    className={`aspect-square w-full rounded-[3px] transition-opacity duration-150 hover:opacity-85 ${DOT_TONE[intensity]} ${
+                      idx === thirtyDayDots.length - 1 ? 'ring-1 ring-border-focus ring-offset-1 ring-offset-card' : ''
                     }`}
                   />
                 );
@@ -204,7 +206,7 @@ export function HabitsAnalyticsGrid({
             </div>
           </div>
 
-          <Link href="/trends" className="min-w-0 rounded-2xl bg-card border border-border/50 p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 hover:bg-surface-sub/60 tactile-press macro-card-interactive group">
+          <Link href="/trends" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 tactile-press macro-card-interactive group">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-foreground truncate">7-Day Pace</div>
@@ -230,7 +232,7 @@ export function HabitsAnalyticsGrid({
                 const pct = day.calories > 0 ? Math.min(100, Math.round((day.calories / target) * 100)) : 0;
                 return (
                   <div key={day.date} className="flex flex-col items-center gap-1 min-w-0">
-                    <div className="w-full h-8 rounded-[4px] bg-surface-sub/80 overflow-hidden flex items-end p-[1px]">
+                    <div className="w-full h-8 rounded-[4px] bg-[var(--surface-track)] overflow-hidden flex items-end p-[1px]">
                       {pct > 0 && (
                         <div
                           className="w-full rounded-[3px] transition-all duration-300"
@@ -259,7 +261,7 @@ export function HabitsAnalyticsGrid({
                       <span className="font-medium text-muted-foreground truncate">{m.label}</span>
                       <span className="text-[10px] text-muted-foreground/80 shrink-0">{pct}%</span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-surface-sub overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-[var(--surface-track)] overflow-hidden">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: m.color }} />
                     </div>
                     <div className="text-xs font-bold whitespace-nowrap truncate" style={{ color: m.color }}>
@@ -274,7 +276,7 @@ export function HabitsAnalyticsGrid({
               <span className="font-semibold text-foreground truncate">
                 {loggedWeeklyCount > 0 ? `${avg7dCalories.toLocaleString()} kcal/day avg` : 'Log meals to track pace'}
               </span>
-              <span className="text-[11px] text-muted-foreground shrink-0">Target {calTarget.toLocaleString()}</span>
+              <span className="text-[11px] text-muted-foreground shrink-0">Avg target {avg7dTarget.toLocaleString()}</span>
             </div>
           </Link>
         </div>

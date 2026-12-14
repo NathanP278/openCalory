@@ -868,7 +868,7 @@ export function AiMealScannerSheet({
         onClick={onClose}
       >
         <div
-          className="modal-viewport-sheet w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 animate-sheet-in sm:animate-modal-in flex flex-col"
+          className="modal-viewport-sheet w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 animate-sheet-in sm:animate-modal-in flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
@@ -1036,7 +1036,7 @@ export function AiMealScannerSheet({
                       placeholder="Describe your meal (e.g., 2 boiled eggs, 150g white rice, and 1 cup black coffee)..."
                       rows={4}
                       autoFocus
-                      className="w-full p-3 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
+                      className="w-full p-3 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
                     />
                     <p className="text-[10px] text-muted-foreground">
                       Include approximate weights, counts, brands, cooking oils, or sauces. You can review and adjust every ingredient before logging.
@@ -1106,7 +1106,7 @@ export function AiMealScannerSheet({
                   placeholder="List ingredients, cooking oil, sauces, prep style, or weights (e.g. 2 tbsp olive oil, grilled chicken breast, basmati rice)..."
                   rows={3}
                   autoFocus
-                  className="w-full p-3 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
+                  className="w-full p-3 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:border-border-focus text-foreground placeholder:text-muted-foreground/60 resize-none"
                 />
                 <p className="text-[10px] text-muted-foreground">
                   The AI combines your notes with the photo so hidden oils, sauces, and ingredients aren&apos;t guessed wrong.
@@ -1237,7 +1237,7 @@ export function AiMealScannerSheet({
                     onChange={(e) => setRefineInstruction(e.target.value)}
                     placeholder="E.g., remove the cheese, make the chicken 200g..."
                     disabled={isRefining}
-                    className="flex-1 px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
+                    className="flex-1 px-3 py-2 text-base sm:text-xs rounded-xl bg-surface-sub border border-border focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/60"
                   />
                   <button
                     type="submit"

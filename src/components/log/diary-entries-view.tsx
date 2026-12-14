@@ -114,8 +114,8 @@ export function DiaryLogEntryRow({
   const isHome = variant === 'home';
   const fmt = (n: number) => (isHome ? Math.round(n).toLocaleString() : String(Math.round(n)));
   const actionBtnCls = isHome
-    ? 'touch-target inline-flex items-center gap-1 px-2.5 py-1 rounded-full liquid-pill-glass text-foreground font-medium'
-    : 'touch-target tactile-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-card border border-border text-foreground font-medium hover:bg-surface-elevated';
+    ? 'touch-target inline-flex items-center gap-1 px-2.5 py-1 rounded-md liquid-pill-glass text-foreground font-medium'
+    : 'touch-target tactile-press inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-card border border-border text-foreground font-medium hover:bg-surface-elevated';
 
   return (
     <motion.li
@@ -185,8 +185,8 @@ export function DiaryLogEntryRow({
               aria-label={`Delete ${entry.name}`}
               className={
                 isHome
-                  ? 'touch-target tactile-press ml-0.5 w-8 h-8 rounded-full border border-transparent hover:border-border/60 flex items-center justify-center text-muted-foreground/75 hover:text-foreground hover:bg-surface-sub transition-colors'
-                  : 'touch-target tactile-press w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-sub'
+                  ? 'touch-target tactile-press ml-0.5 w-8 h-8 rounded-lg border border-transparent hover:border-border flex items-center justify-center text-muted-foreground/75 hover:text-foreground hover:bg-surface-elevated transition-colors'
+                  : 'touch-target tactile-press w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated'
               }
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -248,7 +248,7 @@ export function MealCategoryPill({ slot, className = '' }: MealCategoryPillProps
   return (
     <span
       data-meal-category={normalizeMealCategory(slot)}
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-full bg-surface-sub/85 border border-border/60 text-[10px] font-medium leading-none text-muted-foreground shrink-0 ${className}`.trim()}
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface-sub border border-border text-[10px] font-medium leading-none text-muted-foreground shrink-0 ${className}`.trim()}
     >
       {label}
     </span>
@@ -294,7 +294,7 @@ export function MealCategorySelect({
           name="mealSlot"
           value={resolvedValue}
           onChange={(e) => onChange(e.target.value)}
-          className="appearance-none pl-2.5 pr-6 py-1 text-base sm:text-[11px] font-medium rounded-full bg-surface-sub border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
+          className="appearance-none pl-2.5 pr-6 py-1 text-base sm:text-[11px] font-medium rounded-lg bg-surface-sub border border-border text-foreground cursor-pointer"
         >
           {options}
         </select>
@@ -315,7 +315,7 @@ export function MealCategorySelect({
           name="mealSlot"
           value={resolvedValue}
           onChange={(e) => onChange(e.target.value)}
-          className="appearance-none pl-3 pr-7 py-1.5 text-base sm:text-xs font-medium rounded-lg bg-card border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
+          className="appearance-none pl-3 pr-7 py-1.5 text-base sm:text-xs font-medium rounded-lg bg-card border border-border text-foreground cursor-pointer"
         >
           {options}
         </select>
@@ -392,7 +392,7 @@ export function DiaryEntriesView({
   if (viewMode === 'timeline') {
     if (entries.length === 0) return <>{emptyState ?? null}</>;
     return (
-      <ul data-testid="diary-timeline-list" className="rounded-2xl bg-card border border-border/50 overflow-hidden divide-y divide-border/60">
+      <ul data-testid="diary-timeline-list" className="rounded-xl bg-card border border-border overflow-hidden divide-y divide-border">
         <AnimatePresence initial={false}>
           {entries.map((entry, idx) => renderEntry(entry, idx, { showMealPill: true }))}
         </AnimatePresence>
@@ -407,7 +407,7 @@ export function DiaryEntriesView({
         const roundedKcal = Math.round(bucket.calories);
         const headingId = `meal-group-heading-${instanceId}-${category.id}`;
         return (
-          <section key={category.id} aria-labelledby={headingId} data-testid={`meal-group-${category.id}`} className="rounded-2xl bg-card border border-border/50 overflow-hidden">
+          <section key={category.id} aria-labelledby={headingId} data-testid={`meal-group-${category.id}`} className="rounded-xl bg-card border border-border overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 sm:px-[18px]">
               <div className="flex items-baseline gap-2 min-w-0">
                 <h3 id={headingId} className="text-xs font-bold tracking-tight text-foreground">{category.label}</h3>
@@ -428,7 +428,7 @@ export function DiaryEntriesView({
                     }}
                     aria-label={`Add food to ${category.label}`}
                     title={`Add to ${category.label}`}
-                    className="touch-target tactile-press w-7 h-7 rounded-full liquid-pill-glass text-muted-foreground hover:text-foreground inline-flex items-center justify-center shrink-0"
+                    className="touch-target tactile-press w-7 h-7 rounded-lg liquid-pill-glass text-muted-foreground hover:text-foreground inline-flex items-center justify-center shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -450,7 +450,7 @@ export function DiaryEntriesView({
         <section
           aria-labelledby={`meal-group-heading-${instanceId}-unassigned`}
           data-testid="meal-group-unassigned"
-          className="rounded-2xl bg-card border border-border/50 overflow-hidden"
+          className="rounded-xl bg-card border border-border overflow-hidden"
         >
           <div className="flex items-center justify-between gap-2 px-4 py-2.5 sm:px-[18px]">
             <div className="flex items-baseline gap-2 min-w-0">

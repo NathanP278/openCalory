@@ -438,7 +438,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={isTestEnvironment() ? undefined : { opacity: 0, y: 36, scale: 0.95 }}
         transition={SPRING_SHEET}
-        className="modal-viewport-sheet w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col"
+        className="modal-viewport-sheet w-full max-w-lg mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
@@ -506,7 +506,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                   min="0"
                   value={amount}
                   onChange={(e) => handleAmountChange(e.target.value)}
-                  className="w-full px-3 py-2 text-base font-semibold tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                  className="w-full px-3 py-2 text-base font-semibold tabular-nums rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
                 />
               </div>
               <div className="w-24">
@@ -519,7 +519,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                     setUnit(e.target.value);
                     setHasUnitManuallyEdited(true);
                   }}
-                  className="w-full px-3 py-2 text-base sm:text-xs font-medium rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground text-center"
+                  className="w-full px-3 py-2 text-base sm:text-xs font-medium rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground text-center"
                 />
               </div>
             </div>
@@ -610,7 +610,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                     type="text"
                     value={directName}
                     onChange={(e) => setDirectName(e.target.value)}
-                    className="w-full px-3 py-2 text-base sm:text-sm rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                    className="w-full px-3 py-2 text-base sm:text-sm rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
                   />
                 </div>
 
@@ -637,7 +637,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                     min="0"
                     value={directCalories}
                     onChange={(e) => handleDirectCaloriesChange(e.target.value)}
-                    className="w-full px-3 py-2 text-base sm:text-sm font-semibold tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                    className="w-full px-3 py-2 text-base sm:text-sm font-semibold tabular-nums rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
                   />
                 </div>
 
@@ -653,7 +653,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                         min="0"
                         value={directMacros[m.key]}
                         onChange={(e) => handleDirectMacroChange(m.key, e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-base sm:text-xs font-semibold tabular-nums rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                        className="w-full px-2.5 py-1.5 text-base sm:text-xs font-semibold tabular-nums rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
                       />
                     </div>
                   ))}
@@ -675,7 +675,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                 type="date"
                 value={logDate}
                 onChange={(e) => setLogDate(e.target.value)}
-                className="px-2.5 py-1.5 text-base sm:text-xs font-medium tabular-nums rounded-lg bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
+                className="px-2.5 py-1.5 text-base sm:text-xs font-medium tabular-nums rounded-lg bg-card border border-border focus:ring-2 focus:ring-ring text-foreground"
               />
             </div>
             <div className="bg-surface-sub border border-border rounded-xl p-3 space-y-1.5">
@@ -690,7 +690,7 @@ function EditLogEntryContent({ entry, onClose }: { entry: FoodLogEntry; onClose:
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Add context (e.g. post-workout, air-fried, brand variant)..."
-                className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-card border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/55 resize-none"
+                className="w-full px-3 py-2 text-base sm:text-xs rounded-xl bg-card border border-border focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground/55 resize-none"
               />
             </div>
           </div>

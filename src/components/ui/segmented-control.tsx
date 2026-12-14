@@ -40,9 +40,9 @@ export function SegmentedControl<T extends string>({
   dataTestId,
   className = "p-1 bg-surface-sub",
   buttonClassName = "px-3 py-2 sm:py-1.5 text-xs",
-  activeClassName = "text-background font-semibold",
+  activeClassName = "text-foreground font-semibold",
   inactiveClassName = "text-muted-foreground hover:text-foreground font-medium",
-  thumbClassName = "bg-foreground",
+  thumbClassName = "segmented-pill-active",
 }: SegmentedControlProps<T>) {
   const controlId = useId();
   const isTest = isTestEnvironment();
@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
       role={role}
       aria-label={ariaLabel}
       data-testid={dataTestId}
-      className={`relative inline-flex items-center rounded-full liquid-input-well ${className}`}
+      className={`relative inline-flex items-center rounded-lg bg-surface-sub border border-border ${className}`}
     >
       {options.map((opt) => {
         const isSelected = opt.value === value;
@@ -71,7 +71,7 @@ export function SegmentedControl<T extends string>({
             aria-label={opt.ariaLabel}
             onClick={() => onChange(opt.value)}
             {...a11yProps}
-            className={`relative z-10 touch-target tactile-press inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap min-h-[36px] sm:min-h-0 transition-colors duration-200 ${buttonClassName} ${
+            className={`relative z-10 touch-target tactile-press inline-flex items-center justify-center gap-1.5 rounded-md whitespace-nowrap min-h-[36px] sm:min-h-0 transition-colors duration-150 ${buttonClassName} ${
               isSelected ? activeClassName : inactiveClassName
             }`}
           >
@@ -80,7 +80,7 @@ export function SegmentedControl<T extends string>({
                 layoutId={isTest ? undefined : `segmented-thumb-${controlId}`}
                 transition={SPRING_PILL}
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 rounded-full liquid-glass-active-pill ${resolvedThumbClass}`}
+                className={`pointer-events-none absolute inset-0 rounded-md ${resolvedThumbClass}`}
               />
             )}
             {Icon && <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
