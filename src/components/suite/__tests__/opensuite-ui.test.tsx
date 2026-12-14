@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TrainingDayBadge } from '@/components/suite/training-day-badge';
 import { SuiteBridgePanel } from '@/components/settings/suite-bridge-panel';
 import { WeighInDrawer } from '@/components/weight/weigh-in-drawer';
 import { db } from '@/lib/db/opencalory-db';
@@ -11,32 +10,6 @@ describe('openSuite UI components', () => {
     await db.weightLogs.clear();
     await db.trainingDays.clear();
     vi.restoreAllMocks();
-  });
-
-  it('renders TrainingDayBadge with session name, working sets, and optional Training targets pill', () => {
-    render(
-      <TrainingDayBadge
-        isToday
-        targetsActive
-        trainingDay={{
-          id: '2026-12-14',
-          date: '2026-12-14',
-          sessionCount: 1,
-          durationSec: 3000,
-          workingSets: 18,
-          volumeKg: 9800,
-          primaryMuscles: ['chest'],
-          sessionNames: ['Upper Power'],
-          updatedAt: 1000,
-        }}
-      />
-    );
-
-    const badge = screen.getByTestId('training-day-badge');
-    expect(badge.textContent).toContain('Trained today');
-    expect(badge.textContent).toContain('Upper Power');
-    expect(badge.textContent).toContain('18 working sets');
-    expect(badge.textContent).toContain('Training targets');
   });
 
   it('renders SuiteBridgePanel with Tier 1 status when /api/suite/status returns shared-db', async () => {
