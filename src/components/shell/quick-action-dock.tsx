@@ -133,7 +133,7 @@ export function QuickActionDock({
       dataTestId="quick-action-dock"
       align="sheet"
       panelRef={sheetRef}
-      panelClassName="w-full max-w-lg mx-auto bg-surface-elevated border-t border-x sm:border border-border surface-elevated-sheet border-b-0 sm:border-b rounded-t-3xl sm:rounded-3xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5"
+      panelClassName="w-full max-w-lg mx-auto bg-surface-elevated border-t border-x sm:border border-border surface-elevated-sheet border-b-0 sm:border-b rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5"
     >
       <div
         className="w-9 h-1 rounded-full bg-border mx-auto mb-3 sm:hidden"
@@ -148,7 +148,7 @@ export function QuickActionDock({
           type="button"
           onClick={onClose}
           aria-label="Close quick actions"
-          className="touch-target tactile-press p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+          className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -173,22 +173,21 @@ export function QuickActionDock({
                   onClose?.();
                 }}
                 aria-label={item.label}
-                initial={isTest ? false : { opacity: 0, y: 18, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                whileHover={{ scale: 1.03, y: -3 }}
-                whileTap={{ scale: 0.95 }}
+                initial={isTest ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{
                   ...SPRING_EXPRESSIVE,
-                  delay: isTest ? 0 : 0.05 + idx * 0.055,
+                  delay: isTest ? 0 : 0.03 + idx * 0.03,
                 }}
-                className={`flex flex-col items-start p-3 sm:p-3.5 rounded-2xl bg-surface-sub hover:bg-accent border border-border hover:border-border-focus text-left group min-w-0 transition-colors ${
+                className={`flex flex-col items-start p-3 sm:p-3.5 rounded-xl bg-surface-sub hover:bg-surface-elevated border border-border hover:border-border-focus text-left group min-w-0 transition-colors ${
                   spanFull ? "col-span-2" : ""
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center border mb-2.5 transition-transform duration-200 group-hover:scale-110 ${item.accentColor}`}
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center border mb-2.5 ${item.accentColor}`}
                 >
-                  <Icon className="w-5 h-5" aria-hidden="true" />
+                  <Icon className="w-4.5 h-4.5" aria-hidden="true" />
                 </div>
                 <span className="text-xs font-semibold text-foreground tracking-tight">
                   {item.label}
@@ -212,19 +211,18 @@ export function QuickActionDock({
             onClose?.();
           }}
           aria-label="Log Weigh-In"
-          initial={isTest ? false : { opacity: 0, y: 18, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileHover={{ scale: 1.02, y: -2 }}
-          whileTap={{ scale: 0.96 }}
+          initial={isTest ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileTap={{ scale: 0.98 }}
           transition={{
             ...SPRING_SNAPPY,
-            delay: isTest ? 0 : 0.05 + visibleItems.length * 0.055,
+            delay: isTest ? 0 : 0.03 + visibleItems.length * 0.03,
           }}
-          className="touch-target w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-surface-sub hover:bg-accent border border-border hover:border-border-focus text-left group transition-colors"
+          className="touch-target w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl bg-surface-sub hover:bg-surface-elevated border border-border hover:border-border-focus text-left group transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full flex items-center justify-center text-foreground liquid-pill-glass shrink-0 transition-transform duration-200 group-hover:scale-105">
-              <Scale className="w-4.5 h-4.5" aria-hidden="true" />
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center text-foreground liquid-pill-glass shrink-0">
+              <Scale className="w-4 h-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <span className="block text-xs font-semibold text-foreground tracking-tight">

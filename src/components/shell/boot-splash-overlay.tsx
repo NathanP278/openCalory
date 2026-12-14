@@ -52,25 +52,13 @@ export function BootSplashOverlay({
         exiting ? "boot-splash-exit pointer-events-none" : "boot-splash-enter"
       }`}
     >
-      {/* Subtle ambient glow matching the smoked obsidian canvas */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 opacity-90"
-        style={{ backgroundImage: "var(--canvas-ambient)" }}
-      />
-
       <div className="relative z-10 w-full max-w-sm flex flex-col items-center gap-5">
-        {/* Smoked Liquid Glass Calibration Emblem */}
+        {/* Obsidian Precision Calibration Emblem */}
         <div
-          className={`relative w-24 h-24 rounded-[28px] surface-elevated-sheet flex items-center justify-center overflow-hidden boot-emblem-enter transition-transform duration-300 ${
+          className={`relative w-24 h-24 rounded-2xl bg-card border border-border flex items-center justify-center overflow-hidden boot-emblem-enter transition-transform duration-300 ${
             isConfirmed ? "scale-[1.03]" : ""
           }`}
         >
-          {/* Specular traveling sheen */}
-          <div
-            aria-hidden="true"
-            className="boot-glass-sheen pointer-events-none absolute inset-0"
-          />
 
           {/* Calibrating 240-deg Calorie Arc */}
           <svg
@@ -151,7 +139,7 @@ export function BootSplashOverlay({
           <span className="text-2xl font-bold tracking-tight text-foreground">
             openCalory
           </span>
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full surface-glass-pill text-xs font-medium text-muted-foreground tabular-nums">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md surface-glass-pill text-xs font-medium text-muted-foreground tabular-nums">
             <span
               aria-hidden="true"
               className={`w-1.5 h-1.5 rounded-full ${
@@ -170,7 +158,7 @@ export function BootSplashOverlay({
         {isLocked && (
           <div
             data-testid="boot-sync-gate-card"
-            className="w-full surface-elevated-sheet rounded-3xl p-5 space-y-3.5 animate-modal-in"
+            className="w-full surface-elevated-sheet rounded-xl p-5 space-y-3.5"
           >
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 border border-[var(--macro-calories)]/25 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
@@ -193,7 +181,7 @@ export function BootSplashOverlay({
                 <button
                   type="button"
                   onClick={onContinueLocalOnly}
-                  className="touch-target tactile-press w-full py-2.5 px-4 rounded-full liquid-pill-glass text-xs font-semibold text-foreground hover:bg-surface-sub/80 flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="touch-target tactile-press w-full h-10 px-4 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground flex items-center justify-center gap-2"
                 >
                   <HardDrive className="w-3.5 h-3.5 text-foreground/80 shrink-0" aria-hidden="true" />
                   <span>Continue in Local-Only Mode</span>

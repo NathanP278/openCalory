@@ -113,7 +113,7 @@ export function UndoToast() {
     <div
       role="region"
       aria-label="Notifications"
-      className={`fixed inset-x-0 lg:left-[220px] z-50 flex justify-center px-4 pointer-events-none ${
+      className={`fixed inset-x-0 lg:left-[232px] z-50 flex justify-center px-4 pointer-events-none ${
         hasQuickSearchBar
           ? "bottom-[calc(8.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
           : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6"
@@ -143,7 +143,7 @@ export function UndoToast() {
             }}
             className="w-full max-w-md pointer-events-auto"
           >
-            <div className="undo-toast-card relative overflow-hidden surface-elevated-sheet rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+            <div className="undo-toast-card relative overflow-hidden surface-elevated-sheet rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-foreground leading-snug line-clamp-2 min-w-0">
                 {undoToast.message}
               </span>
@@ -153,7 +153,7 @@ export function UndoToast() {
                   type="button"
                   onClick={() => void handleUndo()}
                   aria-label="Undo"
-                  className="touch-target inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full liquid-pill-primary text-xs font-semibold"
+                  className="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg liquid-pill-primary text-xs font-semibold"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Undo</span>
@@ -163,7 +163,7 @@ export function UndoToast() {
                   type="button"
                   onClick={dismissUndoToast}
                   aria-label="Dismiss notification"
-                  className="touch-target tactile-press p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+                  className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>

@@ -35,13 +35,13 @@ export function PwaRegister() {
   }
 
   return (
-    <div className="fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] inset-x-0 lg:left-[220px] z-50 flex justify-center px-4 pointer-events-none">
+    <div className="fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] lg:top-16 inset-x-0 lg:left-[232px] z-50 flex justify-center px-4 pointer-events-none">
       <aside
         role="status"
         aria-live="polite"
-        className="px-3 py-1 rounded-full bg-zinc-800/95 text-zinc-300 text-xs font-medium border border-zinc-700/60 shadow-md backdrop-blur-sm flex items-center gap-2 select-none transition-all whitespace-nowrap"
+        className="px-3 py-1.5 rounded-lg surface-floating-bar text-foreground text-xs font-medium border border-border flex items-center gap-2 select-none whitespace-nowrap"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--macro-fat)] animate-pulse" />
         <span>Offline Mode — Local storage &amp; 2,500 staples active</span>
       </aside>
     </div>

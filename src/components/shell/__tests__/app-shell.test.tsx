@@ -155,7 +155,7 @@ describe('AppShell', () => {
       expect(toast.className).not.toContain('-translate-x-1/2');
       const region = screen.getByRole('region', { name: /notifications/i });
       expect(region.className).toContain('inset-x-0');
-      expect(region.className).toContain('lg:left-[220px]');
+      expect(region.className).toContain('lg:left-[232px]');
       expect(region.className).toContain('justify-center');
     });
 

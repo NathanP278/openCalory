@@ -232,11 +232,11 @@ function CommandPaletteDialog() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={isTest ? undefined : { opacity: 0, y: -16, scale: 0.95 }}
         transition={SPRING_SHEET}
-        className="w-full max-w-lg surface-elevated-sheet concentric-outer overflow-hidden"
+        className="w-full max-w-lg surface-elevated-sheet rounded-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-3 border-b border-border">
-          <div className="liquid-input-well rounded-full flex items-center gap-2.5 px-3.5 py-2">
+          <div className="liquid-input-well rounded-lg flex items-center gap-2.5 px-3 py-2">
             <Search className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -250,14 +250,14 @@ function CommandPaletteDialog() {
               value={query}
               onChange={(e) => { setQuery(e.target.value); setActiveIndex(0); }}
               onKeyDown={handleInputKeyDown}
-              className="flex-1 bg-transparent text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+              className="flex-1 bg-transparent text-base sm:text-sm text-foreground placeholder:text-muted-foreground border-0"
             />
-            <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono text-muted-foreground liquid-pill-glass rounded-full">Esc</kbd>
+            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-surface-elevated border border-border rounded">Esc</kbd>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close command palette"
-              className="touch-target tactile-press p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+              className="touch-target tactile-press p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -272,8 +272,8 @@ function CommandPaletteDialog() {
               const Icon = action.icon;
               const isHighlighted = idx === safeActiveIndex;
               const showSectionHeader = action.section !== (idx > 0 ? actions[idx - 1].section : null);
-              const rowClasses = `relative tactile-press w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
-                isHighlighted ? "text-foreground" : "text-foreground/90 hover:bg-surface-sub/45"
+              const rowClasses = `relative tactile-press w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors ${
+                isHighlighted ? "text-foreground" : "text-foreground/90 hover:bg-surface-elevated/60"
               }`;
               const inner = (
                 <>
@@ -282,7 +282,7 @@ function CommandPaletteDialog() {
                       layoutId={isTest ? undefined : "cmd-palette-active-row"}
                       transition={SPRING_PILL}
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-xl bg-surface-sub border border-border-focus/50"
+                      className="pointer-events-none absolute inset-0 rounded-lg bg-surface-elevated border border-border-focus/60"
                     />
                   )}
                   <div className="relative z-10 flex items-center gap-2.5 min-w-0">
