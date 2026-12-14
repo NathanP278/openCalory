@@ -334,13 +334,13 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
         <DesktopTopBar onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
 
         {/* Mobile top header with oC brand mark & Settings link */}
-        <header className="lg:hidden h-14 border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0">
+        <header className="lg:hidden h-12 border-b border-border flex items-center justify-between px-4 sm:px-6 shrink-0">
           <Link
             href="/"
             onClick={() => triggerHaptic(6)}
             className="inline-flex items-center gap-2 rounded-lg py-1 pr-2"
           >
-            <span className="w-7 h-7 rounded-lg bg-[var(--macro-calories)] text-primary-foreground flex items-center justify-center text-[11px] font-bold tracking-tight shrink-0">
+            <span className="w-6 h-6 rounded-md bg-[var(--macro-calories)] text-primary-foreground flex items-center justify-center text-[10px] font-bold tracking-tight shrink-0">
               oC
             </span>
             <span className="text-sm font-semibold tracking-tight text-foreground">
@@ -353,7 +353,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
               href="/settings"
               onClick={() => triggerHaptic(8)}
               aria-label="Settings"
-              className="touch-target tactile-press w-9 h-9 rounded-lg liquid-pill-glass flex items-center justify-center text-muted-foreground hover:text-foreground"
+              className="touch-target tactile-press w-8 h-8 rounded-lg liquid-pill-glass flex items-center justify-center text-muted-foreground hover:text-foreground"
             >
               <Settings className="w-4 h-4" aria-hidden="true" />
             </Link>
@@ -367,7 +367,7 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
           <PageTransitionStage
             routeKey={pathname}
             direction={routeDirection}
-            className="flex-1 min-w-0 flex flex-col w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6"
+            className="flex-1 min-w-0 flex flex-col w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-5 sm:py-6"
           >
             {children}
           </PageTransitionStage>
