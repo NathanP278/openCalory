@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.5] - 2026-12-15
+
+### Changed
+- **Dashboard & Daily Nutrition Hero Refinement**:
+  - Tightened the 240° calorie arc geometry (`MacroBentoGrid`) and replaced the 3-bar + inline fiber layout with a balanced 2×2 recessed macro progress grid (`Protein`, `Carbs`, `Fat`, `Fiber`) with percentage readouts, container-query responsive horizontal cockpit layout (`>= 540px`), and a goal-percentage footer alongside `Consumed / Remaining`.
+  - Upgraded `HabitsAnalyticsGrid` with a calorie goal percentage badge and live P/C/F calorie-share readout, 7-day day-letter labels and logged-day counter on the Macros card, and a `Less … More` intensity legend + logged-day subtitle on the 30-day Food Logging heatmap.
+  - Added `columns="auto"` to `MicronutrientPanel`, switched the Dashboard bento to `xl` responsive columns, and added a 7-day average summary on the weigh-in tile in Local-Only mode.
+- **Streamlined Single-Row Headers & Food Log Polish**:
+  - Unified Dashboard and Food Log headers into a single row pairing the page title with an inline `< [Date] >` date-picker stepper and removed the redundant header `TrainingDayBadge` (while preserving silent `openLyft` training-day macro cycling).
+  - Realigned `MealSlotsView` (`lg:col-span-4` / `lg:col-span-8`), added daily target percentage and entry count summary, aligned `Timeline | Meals` alongside the Logged Entries heading, and tightened mobile toolbar labels (`Copy`, `Yesterday`).
+- **Trends Charts, Recipes & Settings Polish**:
+  - Upgraded `WeightTrendChart` and `TdeeChart` with crisp external HTML Y-axis labels, non-scaling hairline gridlines, inline chart legends (`EMA trend` / `Scale`, `Observed` / `Formula estimate`), and balanced 6/6 desktop columns, plus a tighter 2-column mobile telemetry strip in `WeeklyCheckInCard` and Obsidian Precision tokens in `WeightHistoryList`.
+  - Rebalanced the two-column desktop Settings layout (grouping `GoalsCalculatorForm`, `BackupPanel`, and `FoodCatalogCard` in the primary column), stretched `ThemeSwitcher` to full width, and standardized `border-border`, `rounded-lg`, and `h-9` controls across Settings cards and Recipes.
+  - Compacted the mobile `AppShell` header (`h-12`) and top page padding (`pt-3.5`).
+  - Refreshed all desktop dark, daylight light, and mobile README screenshots (`docs/images/`) and updated `DESIGN.md`.
+
 ## [v0.4.0] - 2026-12-14
 
 ### Added
