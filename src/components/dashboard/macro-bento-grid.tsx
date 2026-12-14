@@ -50,8 +50,13 @@ function MacroColumnBar({
   const clampedPct = Math.min(100, Math.max(0, metric.percent));
   const isTest = isTestEnvironment();
   return (
-    <div className="flex flex-col items-center gap-1.5 min-w-0">
-      <span className="text-xs font-medium text-muted-foreground truncate">{label}</span>
+    <div className="flex flex-col gap-1.5 min-w-0 rounded-lg bg-surface-sub/60 border border-border/70 px-2.5 py-2">
+      <div className="flex items-baseline justify-between gap-1.5 min-w-0">
+        <span className="text-xs font-medium text-muted-foreground truncate">{label}</span>
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground/80 shrink-0">
+          {Math.round(metric.percent)}%
+        </span>
+      </div>
       <div className="relative w-full h-1.5 rounded-full bg-[var(--surface-track)] overflow-hidden">
         <progress className="sr-only" max={100} value={clampedPct} aria-label={`${label} progress`} />
         <motion.div
@@ -64,7 +69,8 @@ function MacroColumnBar({
         />
       </div>
       <span className="hero-macro-readout font-semibold tabular-nums text-foreground whitespace-nowrap">
-        {`${formatMetricVal(metric, mode)} / ${metric.target.toLocaleString()}g`}
+        {`${formatMetricVal(metric, mode)}`}
+        <span className="text-[11px] font-normal text-muted-foreground">{` / ${metric.target.toLocaleString()}g`}</span>
       </span>
     </div>
   );
@@ -82,7 +88,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
   };
 
   const { calories, protein, carbs, fat, fiber } = summary;
-  const size = 180, cx = 90, cy = 94, radius = 78, strokeWidth = 11;
+  const viewW = 180, viewH = 142, cx = 90, cy = 88, radius = 74, strokeWidth = 11;
   const circumference = 2 * Math.PI * radius;
   const arcSpan = circumference * (240 / 360);
   const activeSpan = arcSpan * (Math.min(100, Math.max(0, calories.percent)) / 100);
@@ -127,7 +133,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
         if (dx < 0 && heroView === 'daily') switchHeroView('weekly');
         if (dx > 0 && heroView === 'weekly') switchHeroView('daily');
       }}
-      className={`hero-container rounded-xl bg-card border border-border p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-4 min-w-0 ${className}`}
+      className={`hero-container rounded-xl bg-card border border-border p-4 sm:p-5 flex flex-col gap-3.5 min-w-0 ${className}`}
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
         <h2 className="flex-1 text-base font-bold tracking-tight text-foreground truncate min-w-0">
@@ -147,17 +153,17 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
         />
       </div>
 
-      <div className="grid overflow-hidden">
+      <div className="flex-1 grid items-center overflow-hidden">
         <div
           role="tabpanel"
           aria-labelledby="hero-daily-tab"
           aria-hidden={heroView !== 'daily'}
           inert={heroView !== 'daily' ? true : undefined}
-          className={`[grid-area:1/1] space-y-5 hero-panel-slide ${
+          className={`[grid-area:1/1] hero-daily-body hero-panel-slide ${
             heroView === 'daily' ? 'hero-panel-active' : 'hero-panel-off-left pointer-events-none select-none'
           }`}
         >
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-3 pt-1">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-2.5">
             <div className="text-center min-w-0">
               <div className="hero-flank-value font-bold tabular-nums text-foreground truncate">
                 <AnimatedNumber
@@ -171,7 +177,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
             </div>
 
             <div className="relative flex items-center justify-center hero-arc-box shrink-0">
-              <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full overflow-visible" aria-label={`Calorie intake ${calories.consumed} of ${calories.target} kcal`}>
+              <svg viewBox={`0 0 ${viewW} ${viewH}`} className="w-full h-full overflow-visible" aria-label={`Calorie intake ${calories.consumed} of ${calories.target} kcal`}>
                 <circle
                   cx={cx} cy={cy} r={radius} fill="none" stroke="var(--surface-track)" strokeWidth={strokeWidth}
                   strokeDasharray={`${arcSpan} ${circumference}`} strokeLinecap="round" transform={`rotate(150 ${cx} ${cy})`}
@@ -187,7 +193,7 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
                   />
                 )}
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pt-2 px-4 text-center pointer-events-none">
+              <div className="absolute inset-0 flex flex-col items-center justify-center pt-4 px-4 text-center pointer-events-none">
                 <span data-digits={centerPrimaryText.length >= 6 ? 'long' : undefined} className="hero-center-value font-bold tracking-tight tabular-nums text-foreground">
                   <AnimatedNumber
                     value={mode === 'consumed' ? calories.consumed : calories.overTarget ? calories.delta : calories.remaining}
@@ -206,16 +212,11 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3.5 min-w-0">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 min-w-0">
             <MacroColumnBar label="Protein" metric={protein} fillVar="var(--macro-protein)" mode={mode} delay={0.08} />
-            <MacroColumnBar label="Fat" metric={fat} fillVar="var(--macro-fat)" mode={mode} delay={0.16} />
-            <MacroColumnBar label="Carbs" metric={carbs} fillVar="var(--macro-carbs)" mode={mode} delay={0.24} />
-          </div>
-
-          <div className="flex items-center justify-center text-xs text-muted-foreground tabular-nums">
-            <span>
-              Fiber: <strong className="font-semibold text-[var(--macro-fiber)]">{formatMetricVal(fiber, mode)}</strong> / {fiber.target.toLocaleString()}g
-            </span>
+            <MacroColumnBar label="Carbs" metric={carbs} fillVar="var(--macro-carbs)" mode={mode} delay={0.14} />
+            <MacroColumnBar label="Fat" metric={fat} fillVar="var(--macro-fat)" mode={mode} delay={0.20} />
+            <MacroColumnBar label="Fiber" metric={fiber} fillVar="var(--macro-fiber)" mode={mode} delay={0.26} />
           </div>
         </div>
 
@@ -278,14 +279,17 @@ export function MacroBentoGrid({ summary, weeklyDays = [], onSelectDate, classNa
         </div>
       </div>
 
-      <div className="flex justify-center pt-1">
+      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border">
+        <span className="text-xs text-muted-foreground tabular-nums truncate">
+          <strong className="font-semibold text-foreground">{Math.round(calories.percent)}%</strong> of daily goal
+        </span>
         <SegmentedControl
           role="group"
           ariaLabel="Nutrition metric display mode"
           value={mode}
           onChange={(next) => { triggerHaptic(6); setMode(next); }}
-          className="bg-surface-sub p-1"
-          buttonClassName="px-4 py-2 sm:py-1.5 text-xs"
+          className="bg-surface-sub p-0.5 shrink-0"
+          buttonClassName="px-3 py-1 text-xs"
           options={[
             { value: 'consumed', label: 'Consumed' },
             { value: 'remaining', label: 'Remaining' },

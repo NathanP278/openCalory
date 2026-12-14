@@ -18,7 +18,7 @@ export interface MicronutrientPanelProps {
   todayLogs?: FoodLogEntry[];
   weeklyLogs?: FoodLogEntry[];
   defaultWindow?: 'today' | '7d';
-  columns?: 1 | 2;
+  columns?: 1 | 2 | 'auto';
   className?: string;
 }
 
@@ -107,7 +107,9 @@ export function MicronutrientPanel({
   const metCount = useMemo(() => microList.filter((m) => m.target > 0 && m.percent >= 90).length, [microList]);
   const gridClass = columns === 2
     ? 'grid grid-cols-1 md:grid-cols-2 md:gap-x-6 divide-y divide-border md:divide-y-0 [&>*]:border-b [&>*]:border-border [&>*:last-child]:border-b-0'
-    : 'divide-y divide-border';
+    : columns === 'auto'
+      ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 md:gap-x-6 xl:gap-x-0 divide-y divide-border md:divide-y-0 xl:divide-y md:[&>*]:border-b md:[&>*]:border-border md:[&>*:last-child]:border-b-0 xl:[&>*]:border-b-0'
+      : 'divide-y divide-border';
 
   return (
     <section aria-label="Micronutrient Targets" className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5 ${className}`}>
@@ -154,7 +156,7 @@ export function MicronutrientPanel({
             </div>
             {hasCollapsibleTail && (
               <div className="accordion-grid" data-open={isExpanded ? 'true' : 'false'} aria-hidden={!isExpanded}>
-                <div className={`accordion-inner border-t border-border/60 ${gridClass}`}>
+                <div className={`accordion-inner border-t border-border ${gridClass}`}>
                   {extraItems.map((item) => <MicroRow key={item.key} item={item} onSelect={setSelectedMetric} hidden={!isExpanded} />)}
                 </div>
               </div>

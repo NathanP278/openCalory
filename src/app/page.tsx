@@ -16,7 +16,6 @@ import { offsetIsoDate } from '@/lib/recipes/recipe-builder';
 import { MacroBentoGrid, type DayNutritionPoint } from '@/components/dashboard/macro-bento-grid';
 import { HabitsAnalyticsGrid, type LoggedDayDot } from '@/components/dashboard/habits-analytics-grid';
 import { MicronutrientPanel } from '@/components/dashboard/micronutrient-panel';
-import { TrainingDayBadge } from '@/components/suite/training-day-badge';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
 import { DatePickerPopover } from '@/components/log/date-picker-popover';
@@ -49,13 +48,16 @@ const FALLBACK_GOALS: UserGoals = {
 
 const nowMs = () => Date.now();
 
-function formatUpperHeaderDate(iso: string): { kicker: string; isToday: boolean } {
+function formatUpperHeaderDate(iso: string): { shortLabel: string; fullLabel: string; isToday: boolean } {
   const [y, m, d] = iso.split('-').map(Number);
+  const dateObj = new Date(y, m - 1, d);
+  const isToday = iso === getTodayIsoDate();
+  const shortMonth = dateObj.toLocaleDateString('en-US', { month: 'short' });
+  const shortDay = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
   return {
-    kicker: new Date(y, m - 1, d)
-      .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-      .toUpperCase(),
-    isToday: iso === getTodayIsoDate(),
+    shortLabel: isToday ? `Today, ${shortMonth} ${d}` : `${shortDay}, ${shortMonth} ${d}`,
+    fullLabel: dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+    isToday,
   };
 }
 
@@ -264,7 +266,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <PageStagger className="flex flex-col gap-5 sm:gap-6">
+      <PageStagger className="flex flex-col gap-4 sm:gap-5">
         <StaggerItem>
           <header
             onTouchStart={(e) => { headerTouchStartX.current = e.touches[0]?.clientX ?? null; }}
@@ -274,49 +276,21 @@ export default function HomePage() {
               headerTouchStartX.current = null;
               if (Math.abs(dx) >= 48) navigateDate(offsetIsoDate(activeDate, dx > 0 ? -1 : 1), dx > 0 ? 'backward' : 'forward');
             }}
-            className="flex items-start justify-between gap-2.5"
+            className="flex flex-wrap items-center justify-between gap-2.5"
           >
-            <div className="min-w-0 flex-1">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">Dashboard</h1>
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0 mt-1.5">
-                <DatePickerPopover
-                  activeDate={activeDate}
-                  onSelectDate={(iso) => navigateDate(iso)}
-                  align="left"
-                  trigger={
-                    <button
-                      type="button"
-                      title="Choose date"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md liquid-pill-glass text-[11px] font-medium text-muted-foreground hover:text-foreground max-w-full"
-                    >
-                      <Calendar className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
-                      <span className="truncate" suppressHydrationWarning>{dateInfo.kicker}</span>
-                    </button>
-                  }
-                />
-                {!dateInfo.isToday && (
-                  <button
-                    type="button"
-                    onClick={() => navigateDate(getTodayIsoDate())}
-                    className="touch-target inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold liquid-pill-glass text-foreground shrink-0"
-                  >
-                    <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
-                    <span>Today</span>
-                  </button>
-                )}
-              </div>
-              {activeTrainingDay && (
-                <div className="mt-2">
-                  <TrainingDayBadge
-                    trainingDay={activeTrainingDay}
-                    isToday={dateInfo.isToday}
-                    targetsActive={Boolean(activeGoals.trainingDayCyclingEnabled)}
-                  />
-                </div>
-              )}
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">Dashboard</h1>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              {!dateInfo.isToday && (
+                <button
+                  type="button"
+                  onClick={() => navigateDate(getTodayIsoDate())}
+                  className="touch-target inline-flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold liquid-pill-glass text-foreground shrink-0"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>Today</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => navigateDate(offsetIsoDate(activeDate, -1), 'backward')}
@@ -325,6 +299,22 @@ export default function HomePage() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
+              <DatePickerPopover
+                activeDate={activeDate}
+                onSelectDate={(iso) => navigateDate(iso)}
+                align="right"
+                trigger={
+                  <button
+                    type="button"
+                    title="Choose date"
+                    className="touch-target inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg liquid-pill-glass text-xs font-medium text-foreground tabular-nums"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                    <span className="sm:hidden" suppressHydrationWarning>{dateInfo.shortLabel}</span>
+                    <span className="hidden sm:inline" suppressHydrationWarning>{dateInfo.fullLabel}</span>
+                  </button>
+                }
+              />
               <button
                 type="button"
                 onClick={() => navigateDate(offsetIsoDate(activeDate, 1), 'forward')}
@@ -385,18 +375,18 @@ export default function HomePage() {
           )}
         </AnimatePresence>
 
-        <div style={{ viewTransitionName: 'date-stage' }} className="space-y-5 sm:space-y-6">
-          <div key={`bento-${activeDate}`} className={`grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 md:items-stretch ${dateSlideClass}`}>
-            <StaggerItem className="md:col-span-6 lg:col-span-5 flex">
+        <div style={{ viewTransitionName: 'date-stage' }} className="space-y-4 sm:space-y-5">
+          <div key={`bento-${activeDate}`} className={`grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 xl:items-stretch ${dateSlideClass}`}>
+            <StaggerItem className="xl:col-span-5 flex">
               <MacroBentoGrid summary={summary} weeklyDays={weeklyDays} onSelectDate={(iso) => navigateDate(iso)} className="w-full" />
             </StaggerItem>
-            <StaggerItem className="md:col-span-6 lg:col-span-7">
+            <StaggerItem className="xl:col-span-7">
               <HabitsAnalyticsGrid summary={summary} weeklyDays={weeklyDays} thirtyDayDots={thirtyDayDots} onSelectDate={(iso) => navigateDate(iso)} />
             </StaggerItem>
           </div>
 
-          <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+          <ScrollReveal className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
+            <div className="xl:col-span-7 space-y-4 sm:space-y-5">
               <div data-testid="dashboard-quick-tools" className={`grid gap-3 sm:gap-4 ${isLocalOnly ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {!isLocalOnly && (
                   <button
@@ -438,6 +428,16 @@ export default function HomePage() {
                         {adaptive.latestTrendKg !== null ? 'EMA trend' : adaptive.latestScaleKg !== null ? 'Latest scale' : 'Trends'}
                       </span>
                     </span>
+                    {isLocalOnly && rolling7d.rolling7dSummary.loggedDays > 0 && (
+                      <span className="hidden sm:flex flex-col items-end text-right tabular-nums shrink-0 pr-2 border-r border-border">
+                        <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                          {Math.round(rolling7d.avgCalories).toLocaleString('en-US')} kcal/d
+                        </span>
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          7D avg ({rolling7d.rolling7dSummary.loggedDays}/7)
+                        </span>
+                      </span>
+                    )}
                   </Link>
                   <button
                     type="button"
@@ -521,8 +521,9 @@ export default function HomePage() {
               </section>
             </div>
 
-            <div className="lg:col-span-5 lg:sticky lg:top-[4.5rem]">
+            <div className="xl:col-span-5 xl:sticky xl:top-[4.5rem]">
               <MicronutrientPanel
+                columns="auto"
                 micros={summary.micros}
                 weeklyMicros={weeklyMicroSummary.micros}
                 netCarbsG={summary.netCarbsG}

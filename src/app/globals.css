@@ -188,6 +188,12 @@
     scroll-padding-top: max(1rem, env(safe-area-inset-top, 0px));
     scroll-padding-bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px));
   }
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+      scroll-padding-bottom: 2rem;
+    }
+  }
   body {
     @apply bg-background text-foreground font-sans;
     position: relative;
@@ -399,11 +405,12 @@ progress.macro-progress::-moz-progress-bar {
 
 /* Size-aware Daily Nutrition Hero container queries */
 .hero-container { container: hero / inline-size; }
-.hero-arc-box { width: 156px; height: 140px; }
-.hero-center-value { font-size: 1.875rem; line-height: 1.08; }
-.hero-center-value[data-digits="long"] { font-size: 1.375rem; line-height: 1.15; }
-.hero-flank-value { font-size: 1rem; line-height: 1.25; }
-.hero-macro-readout { font-size: 0.6875rem; line-height: 1.25; }
+.hero-arc-box { width: 152px; height: 120px; }
+.hero-center-value { font-size: 1.875rem; line-height: 1.05; }
+.hero-center-value[data-digits="long"] { font-size: 1.375rem; line-height: 1.12; }
+.hero-flank-value { font-size: 1rem; line-height: 1.2; }
+.hero-macro-readout { font-size: 0.75rem; line-height: 1.25; }
+.hero-daily-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: center; }
 .hero-weekly-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
 .hero-weekly-summary {
   display: grid;
@@ -415,10 +422,9 @@ progress.macro-progress::-moz-progress-bar {
 }
 
 @container hero (inline-size >= 340px) {
-  .hero-arc-box { width: 184px; height: 164px; }
-  .hero-center-value { font-size: 2.25rem; line-height: 1.05; }
+  .hero-arc-box { width: 176px; height: 138px; }
+  .hero-center-value { font-size: 2.125rem; line-height: 1.04; }
   .hero-flank-value { font-size: 1.125rem; }
-  .hero-macro-readout { font-size: 0.75rem; line-height: 1.3; }
 }
 @container hero (inline-size >= 360px) {
   .hero-weekly-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
@@ -433,9 +439,14 @@ progress.macro-progress::-moz-progress-bar {
     text-align: left;
   }
 }
-@container hero (inline-size >= 420px) {
-  .hero-arc-box { width: 210px; height: 188px; }
-  .hero-center-value { font-size: 2.25rem; line-height: 1.05; }
+@container hero (inline-size >= 540px) {
+  .hero-daily-body {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .hero-arc-box { width: 188px; height: 148px; }
+  .hero-center-value { font-size: 2.25rem; line-height: 1.04; }
   .hero-center-value[data-digits="long"] { font-size: 1.625rem; line-height: 1.1; }
   .hero-flank-value { font-size: 1.25rem; }
 }

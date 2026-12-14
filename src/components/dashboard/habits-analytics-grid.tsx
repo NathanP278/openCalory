@@ -76,9 +76,15 @@ export function HabitsAnalyticsGrid({
   const avg7dCarbs = loggedWeeklyCount > 0 ? Math.round(sumC / loggedWeeklyCount) : 0;
   const weeklyBankDelta = loggedWeeklyCount > 0 ? Math.round(sumCal - sumTarget) : 0;
 
+  const calGoalPct = Math.round(summary.calories.percent);
+  const macroKcalTotal = summary.protein.consumed * 4 + summary.carbs.consumed * 4 + summary.fat.consumed * 9;
+  const proShare = macroKcalTotal > 0 ? Math.round(((summary.protein.consumed * 4) / macroKcalTotal) * 100) : 0;
+  const carbShare = macroKcalTotal > 0 ? Math.round(((summary.carbs.consumed * 4) / macroKcalTotal) * 100) : 0;
+  const fatShare = macroKcalTotal > 0 ? Math.max(0, 100 - proShare - carbShare) : 0;
+
   return (
-    <div className={`@container/habits h-full flex flex-col justify-between gap-4 sm:gap-5 ${className}`}>
-      <section aria-label="Nutrition analytics" className="space-y-2.5 sm:space-y-3">
+    <div className={`@container/habits h-full flex flex-col gap-4 ${className}`}>
+      <section aria-label="Nutrition analytics" className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-base font-bold tracking-tight text-foreground">Nutrition</h2>
           <Link href="/log" className="touch-target py-1 px-1.5 -mr-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
@@ -86,23 +92,48 @@ export function HabitsAnalyticsGrid({
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <Link href="/log" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-4 tactile-press macro-card-interactive group">
-            <div>
-              <div className="text-sm font-semibold text-foreground">Calories</div>
-              <div className="text-xs text-muted-foreground">Today</div>
+        <div className="grid grid-cols-1 @[360px]/habits:grid-cols-2 gap-3 sm:gap-4">
+          <Link href="/log" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3 tactile-press macro-card-interactive group">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-foreground">Calories</div>
+                <div className="text-xs text-muted-foreground">Today</div>
+              </div>
+              <span className="text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md bg-surface-sub border border-border text-muted-foreground shrink-0">
+                {calGoalPct}%
+              </span>
             </div>
-            <div className="relative w-full h-3 rounded-sm bg-[var(--surface-track)] overflow-hidden">
-              <motion.div
-                initial={isTestEnvironment() ? false : { scaleX: 0 }}
-                animate={{ scaleX: fillWidthPct / 100 }}
-                transition={{ duration: 0.65, ease: EASE_EXPRESSIVE }}
-                className="w-full h-full rounded-sm"
-                style={{ transformOrigin: 'left center', backgroundColor: 'var(--macro-calories)' }}
-              />
-              <div aria-hidden="true" className="absolute top-0 bottom-0 w-0.5 bg-foreground/75" style={{ left: `${targetMarkerPct}%` }} />
+
+            <div className="space-y-2">
+              <div className="relative w-full h-3 rounded-sm bg-[var(--surface-track)] overflow-hidden">
+                <motion.div
+                  initial={isTestEnvironment() ? false : { scaleX: 0 }}
+                  animate={{ scaleX: fillWidthPct / 100 }}
+                  transition={{ duration: 0.65, ease: EASE_EXPRESSIVE }}
+                  className="w-full h-full rounded-sm"
+                  style={{ transformOrigin: 'left center', backgroundColor: 'var(--macro-calories)' }}
+                />
+                <div aria-hidden="true" className="absolute top-0 bottom-0 w-0.5 bg-foreground/75" style={{ left: `${targetMarkerPct}%` }} />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-muted-foreground">
+                <span>
+                  {macroKcalTotal > 0 ? (
+                    <>
+                      <span className="text-[var(--macro-protein)] font-semibold">{proShare}%</span> P ·{' '}
+                      <span className="text-[var(--macro-carbs)] font-semibold">{carbShare}%</span> C ·{' '}
+                      <span className="text-[var(--macro-fat)] font-semibold">{fatShare}%</span> F
+                    </>
+                  ) : (
+                    `Target ${calTarget.toLocaleString()} kcal`
+                  )}
+                </span>
+                <span className="shrink-0">
+                  {summary.calories.overTarget ? `+${summary.calories.delta.toLocaleString()}` : `${summary.calories.remaining.toLocaleString()} left`}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-1">
+
+            <div className="flex items-center justify-between gap-1 pt-2 border-t border-border">
               <span className="text-sm sm:text-base font-bold tabular-nums text-foreground whitespace-nowrap">
                 <AnimatedNumber value={summary.calories.consumed} /> <span className="text-xs font-normal text-muted-foreground">kcal</span>
               </span>
@@ -111,11 +142,16 @@ export function HabitsAnalyticsGrid({
           </Link>
 
           <div className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-foreground">Macros</div>
-              <div className="text-xs text-muted-foreground">Last 7 Days</div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-foreground">Macros</div>
+                <div className="text-xs text-muted-foreground">Last 7 Days</div>
+              </div>
+              <Link href="/trends" aria-label="Open 7-day macro history" className="touch-target p-1 -mr-1 -mt-0.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
-            <div className="h-11 grid grid-cols-7 items-end gap-1 sm:gap-1.5 pt-1">
+            <div className="flex-1 min-h-[68px] grid grid-cols-7 items-end gap-1 sm:gap-1.5 pt-0.5">
               {weeklyDays.map((day, idx) => {
                 const proCal = day.protein * 4, fatCal = day.fat * 9, carbCal = day.carbs * 4;
                 const macroSum = proCal + fatCal + carbCal;
@@ -127,86 +163,102 @@ export function HabitsAnalyticsGrid({
                     onClick={() => onSelectDate?.(day.date)}
                     title={`${day.date}: ${Math.round(day.calories)} kcal`}
                     aria-label={`View ${day.date} (${Math.round(day.calories)} kcal)`}
-                    className={`h-full flex items-end justify-center group rounded-md px-0.5 py-0.5 transition-colors ${
+                    className={`h-full flex flex-col items-center justify-end gap-1 group rounded-md px-0.5 py-0.5 transition-colors ${
                       day.isSelected ? 'bg-surface-elevated ring-1 ring-border-focus' : 'hover:bg-surface-sub'
                     }`}
                   >
-                    <motion.div
-                      initial={isTestEnvironment() ? false : { scaleY: 0 }}
-                      animate={{ scaleY: totalHeightPct / 100 }}
-                      transition={{ duration: 0.52, delay: isTestEnvironment() ? 0 : idx * 0.045, ease: EASE_EXPRESSIVE }}
-                      className={`w-full h-full rounded-[3px] overflow-hidden flex flex-col-reverse ${macroSum === 0 ? 'bg-[var(--surface-track)]' : 'group-hover:opacity-90'}`}
-                      style={{ transformOrigin: 'bottom center' }}
-                    >
-                      {macroSum > 0 && (
-                        <>
-                          <div style={{ height: `${(carbCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-carbs)' }} />
-                          <div style={{ height: `${(fatCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-fat)' }} />
-                          <div style={{ height: `${(proCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-protein)' }} />
-                        </>
-                      )}
-                    </motion.div>
+                    <div className="w-full flex-1 flex items-end min-h-[42px]">
+                      <motion.div
+                        initial={isTestEnvironment() ? false : { scaleY: 0 }}
+                        animate={{ scaleY: totalHeightPct / 100 }}
+                        transition={{ duration: 0.52, delay: isTestEnvironment() ? 0 : idx * 0.045, ease: EASE_EXPRESSIVE }}
+                        className={`w-full h-full rounded-[3px] overflow-hidden flex flex-col-reverse ${macroSum === 0 ? 'bg-[var(--surface-track)]' : 'group-hover:opacity-90'}`}
+                        style={{ transformOrigin: 'bottom center' }}
+                      >
+                        {macroSum > 0 && (
+                          <>
+                            <div style={{ height: `${(carbCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-carbs)' }} />
+                            <div style={{ height: `${(fatCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-fat)' }} />
+                            <div style={{ height: `${(proCal / macroSum) * 100}%`, backgroundColor: 'var(--macro-protein)' }} />
+                          </>
+                        )}
+                      </motion.div>
+                    </div>
+                    <span className={`text-[10px] leading-none ${day.isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>
+                      {day.dayLetter}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-sm sm:text-base font-bold tabular-nums text-foreground whitespace-nowrap">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border tabular-nums">
+              <span className="text-sm sm:text-base font-bold text-foreground whitespace-nowrap">
                 {avg7dCalories.toLocaleString()} <span className="text-xs font-normal text-muted-foreground">kcal avg</span>
               </span>
-              <Link href="/trends" aria-label="Open 7-day macro history" className="touch-target p-1 -mr-1 rounded-full text-muted-foreground hover:text-foreground transition-colors shrink-0">
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
+              <span className="text-[11px] text-muted-foreground shrink-0">{loggedWeeklyCount}/7d</span>
             </div>
           </div>
         </div>
       </section>
 
-      <section aria-label="Habits and daily balance" className="space-y-2.5 sm:space-y-3">
+      <section aria-label="Habits and daily balance" className="flex-1 flex flex-col gap-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-base font-bold tracking-tight text-foreground">Habits</h2>
           <span className="text-xs font-medium text-muted-foreground">Adherence Neutral</span>
         </div>
 
-        <div className="grid grid-cols-1 @[420px]/habits:grid-cols-2 gap-3 sm:gap-4">
+        <div className="flex-1 grid grid-cols-1 @[380px]/habits:grid-cols-2 gap-3 sm:gap-4">
           <div className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-start justify-between gap-1">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-foreground truncate">Food Logging</div>
-                <div className="text-xs text-muted-foreground">Last 30 Days</div>
+                <div className="text-xs text-muted-foreground tabular-nums">{loggedCount}/{thirtyDayDots.length} days logged</div>
               </div>
               <Link href="/trends" aria-label="Open logging trends" className="touch-target p-1 -mr-1 -mt-0.5 rounded-lg text-muted-foreground hover:text-foreground transition-colors shrink-0">
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
 
-            <div role="group" className="grid grid-cols-10 gap-1.5 sm:gap-1" aria-label={`Food logging 30-day heatmap: ${loggedCount} of ${thirtyDayDots.length} days logged`}>
-              {thirtyDayDots.map((dot, idx) => {
-                const intensity = resolveDotIntensity(dot, calTarget);
-                const label = `${dot.date}: ${DOT_STATUS[intensity]}${dot.calories !== undefined ? `, ${Math.round(dot.calories)} kcal` : ''}`;
-                return (
-                  <button
-                    key={dot.date}
-                    type="button"
-                    onClick={() => onSelectDate?.(dot.date)}
-                    data-intensity={intensity}
-                    title={label}
-                    aria-label={label}
-                    className={`aspect-square w-full rounded-[3px] transition-opacity duration-150 hover:opacity-85 ${DOT_TONE[intensity]} ${
-                      idx === thirtyDayDots.length - 1 ? 'ring-1 ring-border-focus ring-offset-1 ring-offset-card' : ''
-                    }`}
-                  />
-                );
-              })}
+            <div className="space-y-2.5 my-auto">
+              <div role="group" className="grid grid-cols-10 gap-1.5" aria-label={`Food logging 30-day heatmap: ${loggedCount} of ${thirtyDayDots.length} days logged`}>
+                {thirtyDayDots.map((dot, idx) => {
+                  const intensity = resolveDotIntensity(dot, calTarget);
+                  const label = `${dot.date}: ${DOT_STATUS[intensity]}${dot.calories !== undefined ? `, ${Math.round(dot.calories)} kcal` : ''}`;
+                  return (
+                    <button
+                      key={dot.date}
+                      type="button"
+                      onClick={() => onSelectDate?.(dot.date)}
+                      data-intensity={intensity}
+                      title={label}
+                      aria-label={label}
+                      className={`aspect-square w-full rounded-[3px] transition-opacity duration-150 hover:opacity-85 ${DOT_TONE[intensity]} ${
+                        idx === thirtyDayDots.length - 1 ? 'ring-1 ring-border-focus ring-offset-1 ring-offset-card' : ''
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                <span>Last 30 days</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>Less</span>
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-surface-elevated" aria-hidden="true" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--macro-calories)]/45" aria-hidden="true" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--macro-calories)]" aria-hidden="true" />
+                  <span>More</span>
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between gap-1.5 text-xs tabular-nums">
+            <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-border text-xs tabular-nums">
               <span className="font-semibold text-foreground truncate">{currentStreak} day streak</span>
               <span className="font-medium text-muted-foreground shrink-0">{consistencyPct}%</span>
             </div>
           </div>
 
-          <Link href="/trends" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 tactile-press macro-card-interactive group">
+          <Link href="/trends" className="min-w-0 rounded-xl bg-card border border-border p-3.5 sm:p-4 flex flex-col justify-between gap-3 tactile-press macro-card-interactive group">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-foreground truncate">7-Day Pace</div>
@@ -272,7 +324,7 @@ export function HabitsAnalyticsGrid({
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50 text-xs tabular-nums">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-xs tabular-nums">
               <span className="font-semibold text-foreground truncate">
                 {loggedWeeklyCount > 0 ? `${avg7dCalories.toLocaleString()} kcal/day avg` : 'Log meals to track pace'}
               </span>
