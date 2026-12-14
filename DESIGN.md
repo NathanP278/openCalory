@@ -259,7 +259,7 @@ Obsidian Precision favors crisp, engineered corners scaled proportionally to ele
 
 - **Cards & Modal Sheets (`12px` / `rounded-xl`):** Every dashboard card, settings panel, banner, quick-tool tile, mobile quick-search strip, mobile FAB, and dialog container.
 - **Controls & Navigation (`8px` / `rounded-lg`):** Primary and secondary buttons, recessed text inputs, segmented-control outer tracks, sidebar links, icon wells, and the `28px × 28px` `oC` monogram badge.
-- **Chips, Badges & Active Thumbs (`6px` / `rounded-md`):** `TrainingDayBadge`, tier status pills, date selector chips, and the gliding thumb inside segmented controls.
+- **Chips, Badges & Active Thumbs (`6px` / `rounded-md`):** Tier status pills, date selector chips, and the gliding thumb inside segmented controls.
 - **Micro Indicators (`4px` / `rounded-sm`):** `⌘K` keycaps, inline code badges, and 7-day mini vertical macro bars.
 - **Floating Mobile Dock (`16px` / `rounded-2xl`):** Outer capsule frame for the mobile bottom navigation bar.
 - **Linear Progress & Sliders (`9999px` / `rounded-full`):** Reserved exclusively for macro progress bars, calorie arc round linecaps, and `<input type="range">` tracks and thumbs.
@@ -301,10 +301,10 @@ Dual-surface navigation built for zero-latency route switching with directional 
 - **Mobile Bottom Dock (`< 1024px`):** Floating `16px`-radius Tier 1 bar (`60px` tall) splitting four route links around a centered `44px × 44px` `12px`-radius monochrome `+` FAB, with a spring-gliding active pill (`SPRING_PILL`: stiffness `350`, damping `28`, mass `0.88`).
 
 ### Daily Nutrition Hero & Segmented Control
-The signature dashboard module (`MacroBentoGrid`) pairs a 240° rounded-cap SVG calorie arc (Calorie Cobalt over neutral track) flanked by tabular remaining/surplus and target counts, three animated horizontal macro bars (`Protein`, `Fat`, `Carbs`), and a fiber line. Two spring-gliding `SegmentedControl` switches toggle `Today` / `7-Day` views (also touch-swipeable) and `Consumed` / `Remaining` display modes without leaving the card.
+The signature dashboard module (`MacroBentoGrid`) pairs a tight 240° rounded-cap SVG calorie arc (Calorie Cobalt over neutral track) flanked by tabular remaining/surplus and target counts with a balanced 2×2 macro progress grid (`Protein`, `Carbs`, `Fat`, `Fiber`), adapting via container queries (`@container hero`) into a horizontal two-column cockpit on tablet widths. Two spring-gliding `SegmentedControl` switches toggle `Today` / `7-Day` views (also touch-swipeable) and `Consumed` / `Remaining` display modes without leaving the card.
 
-### openSuite Training-Day Badge & Bridge Panel
-When sibling **openLyft** records a workout on the viewed date, `TrainingDayBadge` renders a compact `6px`-radius well beneath the Dashboard date bar showing a Cobalt `Dumbbell` icon, `Trained today`, workout name, working-set count, and an optional emerald `Training targets` tag when macro cycling is active. In Settings, `SuiteBridgePanel` presents the active sync tier (`Tier 1 · Shared Turso DB`, `Tier 2 · REST Bridge Ready`, or `Tier 3 · Local File Handoff`) inside a standard matte card with recessed status wells and mono endpoint tags.
+### openSuite Bridge Panel
+In Settings, `SuiteBridgePanel` presents the active sync tier (`Tier 1 · Shared Turso DB`, `Tier 2 · REST Bridge Ready`, or `Tier 3 · Local File Handoff`) inside a standard matte card with recessed status wells and mono endpoint tags, while `training_days` silently informs opt-in training-day macro cycling without cluttering the Dashboard or Food Log headers.
 
 ## Do's and Don'ts
 
