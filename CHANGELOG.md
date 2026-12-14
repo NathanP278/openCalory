@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.0] - 2026-12-14
+
+### Added
+- **Full 3-Tier `openSuite` Integration with [`openLyft`](https://github.com/NathanP278/openLyft)**:
+  - Expanded `WeightLogEntry.source` to `'manual' | 'apple_health' | 'openlyft'` and advertised `opensuite_weight_source_openlyft = '1'` in `server_metadata` on schema initialization for zero-config Tier 1 shared Turso DB compatibility.
+  - Added the shared `training_days` table (SQLite/Turso + Dexie `v3` read-only hydration in central sync), `POST /api/suite/bridge` (authenticated via `OPENSUITE_BRIDGE_KEY` with fallback to `SHORTCUT_API_KEY`), and `GET /api/suite/status`.
+  - Added confirmation-gated deep-link weight handoff (`/?suiteImport=weight&kg=...&date=...`), subtle Diary/Dashboard **Trained today** badges (`TrainingDayBadge`), opt-in automatic **Training-Day macro cycling** in Weekly Cycling settings, and **Settings → openSuite Link (openLyft)** with Tier 1/2 status and Tier 3 JSON/CSV weight handoff.
+- **One-Click Deploy Blueprints & Documentation Parity**:
+  - Added [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`render.yaml`](render.yaml), [`railway.json`](railway.json), [`PRODUCT.md`](PRODUCT.md), and [`DESIGN.md`](DESIGN.md) (with `.impeccable/design.json`) aligned to `openLyft`'s documentation structure and flow.
+
+### Changed
+- **Obsidian Precision UI Redesign (replacing legacy Liquid Glass)**:
+  - Migrated `src/app/globals.css`, `layout.tsx`, `manifest.ts`, `ThemeProvider`, the application shell (`DesktopSidebar`, `DesktopTopBar`, `BottomNav`, `CommandPalette`, `UndoToast`, `QuickActionDock`, `BootSplashOverlay`, `PwaRegister`, `SegmentedControl`), and all five routes (`/`, `/log`, `/trends`, `/recipes`, `/settings`) plus drawers/modals to `openLyft`'s **Obsidian Precision** design system (`#09090b` dark / `#f6f7f9` light matte surfaces, flat `rounded-xl` cards with crisp `1px` hairlines, full-height `232px` docked sidebar + `h-14` sticky top bar, zero 3D bevels or ambient glow blobs).
+  - Preserved openCalory's 5-color semantic nutrient palette, adherence-neutral principles, and Tier 1/Tier 2 blur hygiene while restoring pinch-to-zoom (`userScalable` unrestricted) and full `:focus-visible` keyboard focus rings across all inputs and controls.
+  - Refreshed `README.md` with live Obsidian Precision dark, light, and mobile screenshots (`docs/images/`).
+
 ## [v0.3.2] - 2026-12-04
 
 ### Added
