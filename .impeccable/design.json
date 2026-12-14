@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T12:45:00Z",
+  "title": "Design System: openCalory",
+  "extensions": {
+    "colorMeta": {
+      "action-primary": {
+        "role": "primary",
+        "displayName": "Action Primary (Dark)",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#18181b", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5", "#ffffff"]
+      },
+      "action-primary-ink": {
+        "role": "primary",
+        "displayName": "Action Primary Ink / Light CTA",
+        "canonical": "#09090b",
+        "tonalRamp": ["#09090b", "#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#e4e4e7"]
+      },
+      "calorie-cobalt": {
+        "role": "primary",
+        "displayName": "Calorie Cobalt (Dark)",
+        "canonical": "#6c8eff",
+        "tonalRamp": ["#162044", "#223470", "#324ba3", "#4462d4", "#5878f0", "#6c8eff", "#9bb4ff", "#d6e1ff"]
+      },
+      "calorie-cobalt-light": {
+        "role": "primary",
+        "displayName": "Calorie Cobalt (Light)",
+        "canonical": "#4f6fe6",
+        "tonalRamp": ["#141e42", "#223370", "#324ca3", "#405ec9", "#4f6fe6", "#748ff0", "#a6b8f7", "#dce4fd"]
+      },
+      "protein-coral": {
+        "role": "secondary",
+        "displayName": "Protein Coral (Dark)",
+        "canonical": "#e56b4e",
+        "tonalRamp": ["#3b160e", "#632417", "#8f3422", "#bd4831", "#d95b40", "#e56b4e", "#f09984", "#fad7ce"]
+      },
+      "protein-coral-light": {
+        "role": "secondary",
+        "displayName": "Protein Coral (Light)",
+        "canonical": "#d45338",
+        "tonalRamp": ["#38130b", "#5e2013", "#882e1c", "#b03d26", "#d45338", "#e27862", "#f0a798", "#fadad3"]
+      },
+      "carbs-emerald": {
+        "role": "secondary",
+        "displayName": "Carbs Emerald (Dark)",
+        "canonical": "#4caf79",
+        "tonalRamp": ["#0d291a", "#16452d", "#226643", "#2e8759", "#3c9c6b", "#4caf79", "#82cca3", "#ccebd9"]
+      },
+      "carbs-emerald-light": {
+        "role": "secondary",
+        "displayName": "Carbs Emerald (Light)",
+        "canonical": "#2e965e",
+        "tonalRamp": ["#0b2416", "#143d27", "#1e5b3a", "#26784c", "#2e965e", "#5ab382", "#94d1af", "#d2eedf"]
+      },
+      "fat-amber": {
+        "role": "secondary",
+        "displayName": "Fat Amber (Dark)",
+        "canonical": "#e8c547",
+        "tonalRamp": ["#362c08", "#5c4b0e", "#876f16", "#b3941f", "#d6b332", "#e8c547", "#f1da82", "#faf0c8"]
+      },
+      "fat-amber-light": {
+        "role": "secondary",
+        "displayName": "Fat Ochre (Light)",
+        "canonical": "#b08206",
+        "tonalRamp": ["#2e2102", "#4f3903", "#735405", "#966e06", "#b08206", "#cc9f2d", "#e3c370", "#f6e8c3"]
+      },
+      "fiber-violet": {
+        "role": "secondary",
+        "displayName": "Fiber Violet (Dark)",
+        "canonical": "#9f85ff",
+        "tonalRamp": ["#211747", "#362773", "#503ba6", "#6c52d6", "#876cf2", "#9f85ff", "#bfb0ff", "#e5dfff"]
+      },
+      "fiber-violet-light": {
+        "role": "secondary",
+        "displayName": "Fiber Violet (Light)",
+        "canonical": "#7c5ce6",
+        "tonalRamp": ["#1d133d", "#312066", "#493196", "#6245c4", "#7c5ce6", "#9c83ed", "#c2b3f5", "#e6e0fb"]
+      },
+      "neutral-surplus": {
+        "role": "neutral",
+        "displayName": "Neutral Surplus / Muted Ink (Dark)",
+        "canonical": "#8b909a",
+        "tonalRamp": ["#1a1b1f", "#2d3036", "#444852", "#5d626e", "#747a87", "#8b909a", "#b4b8c0", "#dfe1e6"]
+      },
+      "neutral-surplus-light": {
+        "role": "neutral",
+        "displayName": "Neutral Surplus / Muted Ink (Light)",
+        "canonical": "#525c6b",
+        "tonalRamp": ["#15181d", "#242a33", "#363e4a", "#454e5c", "#525c6b", "#758091", "#a5aebc", "#d9dde4"]
+      },
+      "obsidian-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "#09090b",
+        "tonalRamp": ["#09090b", "#0c0d10", "#111216", "#181a20", "#262932", "#474c59", "#8b909a", "#e4e6eb"]
+      },
+      "obsidian-rail": {
+        "role": "neutral",
+        "displayName": "Obsidian Rail",
+        "canonical": "#0c0d10",
+        "tonalRamp": ["#09090b", "#0c0d10", "#13151b", "#1d2028", "#313542", "#565c6e", "#959aa8", "#e6e8ed"]
+      },
+      "obsidian-well": {
+        "role": "neutral",
+        "displayName": "Obsidian Recessed Well",
+        "canonical": "#0d0e12",
+        "tonalRamp": ["#09090b", "#0d0e12", "#15171d", "#20232c", "#353947", "#5a6073", "#989dab", "#e8eaef"]
+      },
+      "obsidian-card": {
+        "role": "neutral",
+        "displayName": "Obsidian Matte Card",
+        "canonical": "#111216",
+        "tonalRamp": ["#09090b", "#111216", "#181a20", "#262933", "#3d4252", "#656b7d", "#a1a6b3", "#eaecf0"]
+      },
+      "obsidian-secondary": {
+        "role": "neutral",
+        "displayName": "Obsidian Secondary",
+        "canonical": "#16181e",
+        "tonalRamp": ["#0b0c0f", "#16181e", "#20232b", "#303440", "#494f61", "#71778a", "#a9aebc", "#eceef2"]
+      },
+      "obsidian-elevated": {
+        "role": "neutral",
+        "displayName": "Obsidian Elevated",
+        "canonical": "#181a20",
+        "tonalRamp": ["#0c0d10", "#181a20", "#242730", "#353a47", "#4f5568", "#777e91", "#aeb3c2", "#edeff3"]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Primary Ink (Dark)",
+        "canonical": "#fafafa",
+        "tonalRamp": ["#18181b", "#34343a", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#ececef", "#fafafa"]
+      },
+      "border-default": {
+        "role": "neutral",
+        "displayName": "Default Hairline Border (Dark)",
+        "canonical": "rgba(255, 255, 255, 0.08)",
+        "tonalRamp": ["#121317", "#1c1e24", "#282b33", "#3a3e49", "#555a68", "#7c8291", "#b0b5c0", "#e6e8ec"]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Hairline Border (Dark)",
+        "canonical": "rgba(255, 255, 255, 0.06)",
+        "tonalRamp": ["#101114", "#181a20", "#242730", "#363a45", "#515664", "#787e8d", "#acb1bd", "#e4e6eb"]
+      },
+      "border-hairline": {
+        "role": "neutral",
+        "displayName": "Floating Hairline Border (Dark)",
+        "canonical": "rgba(255, 255, 255, 0.11)",
+        "tonalRamp": ["#16181d", "#22252c", "#323640", "#464b58", "#646a79", "#8c92a0", "#bcc0ca", "#eceef1"]
+      },
+      "border-focus": {
+        "role": "neutral",
+        "displayName": "Focus / Hover Hairline (Dark)",
+        "canonical": "rgba(255, 255, 255, 0.20)",
+        "tonalRamp": ["#1f2229", "#30343e", "#444956", "#5e6474", "#7d8494", "#a3a8b5", "#cacdd6", "#f0f1f4"]
+      },
+      "track-dark": {
+        "role": "neutral",
+        "displayName": "Progress Track (Dark)",
+        "canonical": "rgba(255, 255, 255, 0.08)",
+        "tonalRamp": ["#121317", "#1c1e24", "#282b33", "#3a3e49", "#555a68", "#7c8291", "#b0b5c0", "#e6e8ec"]
+      },
+      "scrim-dark": {
+        "role": "neutral",
+        "displayName": "Modal Scrim (Dark)",
+        "canonical": "rgba(0, 0, 0, 0.78)",
+        "tonalRamp": ["#000000", "#09090b", "#18181b", "#27272a", "#3f3f46", "#71717a", "#a1a1aa", "#e4e4e7"]
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "Keyboard Focus Ring",
+        "canonical": "rgba(108, 142, 255, 0.75)",
+        "tonalRamp": ["#162044", "#223470", "#324ba3", "#4462d4", "#5878f0", "#6c8eff", "#9bb4ff", "#d6e1ff"]
+      },
+      "daylight-canvas": {
+        "role": "neutral",
+        "displayName": "Daylight Canvas",
+        "canonical": "#f6f7f9",
+        "tonalRamp": ["#1b2028", "#353e4d", "#556073", "#7b8699", "#a3acbc", "#cbd1dc", "#e8ebf0", "#f6f7f9"]
+      },
+      "daylight-card": {
+        "role": "neutral",
+        "displayName": "Daylight Matte Card",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#1e232b", "#394250", "#5a6475", "#818b9c", "#aab2c0", "#d1d6df", "#eef0f4", "#ffffff"]
+      },
+      "daylight-well": {
+        "role": "neutral",
+        "displayName": "Daylight Recessed Well",
+        "canonical": "#f0f2f5",
+        "tonalRamp": ["#1a1f28", "#333c4b", "#515c70", "#768296", "#9fa9ba", "#c7ced9", "#e1e5ec", "#f0f2f5"]
+      },
+      "daylight-elevated": {
+        "role": "neutral",
+        "displayName": "Daylight Elevated",
+        "canonical": "#e8ecf2",
+        "tonalRamp": ["#181e28", "#2f394a", "#4c586e", "#707d94", "#98a4b8", "#c0c8d7", "#d9dfe9", "#e8ecf2"]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "Default Hairline Border (Light)",
+        "canonical": "rgba(15, 23, 42, 0.09)",
+        "tonalRamp": ["#0f172a", "#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0"]
+      },
+      "border-hairline-light": {
+        "role": "neutral",
+        "displayName": "Floating Hairline Border (Light)",
+        "canonical": "rgba(15, 23, 42, 0.12)",
+        "tonalRamp": ["#0f172a", "#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0"]
+      },
+      "border-focus-light": {
+        "role": "neutral",
+        "displayName": "Focus / Hover Hairline (Light)",
+        "canonical": "rgba(15, 23, 42, 0.24)",
+        "tonalRamp": ["#0f172a", "#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Daily Nutrition Hero central calorie arc figure (scales via container queries; tabular-nums locked)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Route-level H1 page titles (Dashboard, Food Log, Trends, Recipes, Settings)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card module headings and modal dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary UI copy, food entries, and settings explanations."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation links, action buttons, segmented controls, chips, and macro readouts."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Keyboard shortcut keycaps (⌘K), REST bridge paths, and configuration variable names."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-ambient-dark",
+        "value": "0 12px 32px -8px rgba(0, 0, 0, 0.58)",
+        "purpose": "Tier 1 floating mobile bottom dock and quick-search strip in dark mode."
+      },
+      {
+        "name": "shadow-floating-dark",
+        "value": "0 24px 64px -16px rgba(0, 0, 0, 0.75)",
+        "purpose": "Tier 1 elevated modal sheets, drawers, and command palette in dark mode."
+      },
+      {
+        "name": "shadow-ambient-light",
+        "value": "0 10px 28px -8px rgba(15, 23, 42, 0.12)",
+        "purpose": "Tier 1 floating mobile bottom dock and quick-search strip in light mode."
+      },
+      {
+        "name": "shadow-floating-light",
+        "value": "0 20px 54px -14px rgba(15, 23, 42, 0.18)",
+        "purpose": "Tier 1 elevated modal sheets, drawers, and command palette in light mode."
+      },
+      {
+        "name": "segmented-pill-light",
+        "value": "0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.07)",
+        "purpose": "Crisp white active thumb separation inside light-mode segmented controls."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quart",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Standard expressive deceleration for tactile presses, accordions, and bar fills."
+      },
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hero panel slides, SVG calorie arc stroke calibration, and popover entrances."
+      },
+      {
+        "name": "spring-pill",
+        "value": "spring(stiffness: 350, damping: 28, mass: 0.88)",
+        "purpose": "Shared-layout gliding thumb for SegmentedControl and mobile BottomNav active pill."
+      },
+      {
+        "name": "spring-expressive",
+        "value": "spring(stiffness: 320, damping: 26, mass: 0.9)",
+        "purpose": "Banners, route reveals, and interactive nutrition disclosures."
+      },
+      {
+        "name": "spring-snappy",
+        "value": "spring(stiffness: 380, damping: 26, mass: 0.85)",
+        "purpose": "Crisp micro-interactions and quick toggle confirmation."
+      },
+      {
+        "name": "spring-sheet",
+        "value": "spring(stiffness: 310, damping: 28, mass: 0.92)",
+        "purpose": "Bottom drawers and floating Tier 1 modal sheets."
+      },
+      {
+        "name": "duration-ui",
+        "value": "280ms",
+        "purpose": "Default interactive layout transition duration."
+      },
+      {
+        "name": "duration-page",
+        "value": "240ms",
+        "purpose": "Directional route transition duration."
+      },
+      {
+        "name": "duration-exit",
+        "value": "160ms",
+        "purpose": "Fast dismissal for modals, popovers, and banners."
+      }
+    ],
+    "breakpoints": [
+      { "name": "hero-sm", "value": "340px (container: hero)" },
+      { "name": "hero-weekly", "value": "360px (container: hero)" },
+      { "name": "hero-lg", "value": "420px (container: hero)" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast monochrome CTA for primary logging and sync actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>Log Food</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background-color: var(--primary, #ffffff); color: var(--primary-foreground, #09090b); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Matte Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Flat Tier 2 action control with hairline border for Barcode, AI Scan, and export triggers.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M8 7v10\"/><path d=\"M12 7v10\"/><path d=\"M17 7v10\"/></svg><span>Barcode</span></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-card, #111216); color: var(--muted-foreground, #8b909a); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-secondary:hover { background-color: var(--surface-elevated, #181a20); border-color: var(--border-focus, rgba(255, 255, 255, 0.20)); color: var(--foreground, #fafafa); } .ds-btn-secondary:active { transform: scale(0.98); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Recessed Input Field",
+      "kind": "input",
+      "refersTo": "input-well",
+      "description": "Matte recessed text/URL input well with subtle border luminance focus feedback.",
+      "html": "<input type=\"url\" class=\"ds-input-well\" placeholder=\"https://your-openlyft-url.example\" aria-label=\"openLyft URL\" />",
+      "css": ".ds-input-well { width: 100%; max-width: 320px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-sub, #0d0e12); color: var(--foreground, #fafafa); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-size: 12px; caret-color: var(--macro-calories, #6c8eff); transition: border-color 150ms ease, background-color 150ms ease; } .ds-input-well::placeholder { color: var(--muted-foreground, #8b909a); } .ds-input-well:focus { outline: none; border-color: var(--border-focus, rgba(255, 255, 255, 0.20)); } .ds-input-well:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-track",
+      "description": "Monochrome view/mode switcher with a recessed track and crisp 6px active thumb.",
+      "html": "<div role=\"tablist\" aria-label=\"Nutrition hero view\" class=\"ds-segmented\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"ds-segmented-btn ds-segmented-btn-active\">Today</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"ds-segmented-btn\">7-Day</button></div>",
+      "css": ".ds-segmented { display: inline-flex; align-items: center; padding: 4px; border-radius: 8px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-sub, #0d0e12); font-family: var(--font-sans, Geist, system-ui, sans-serif); } .ds-segmented-btn { padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground, #8b909a); font-size: 12px; font-weight: 500; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; } .ds-segmented-btn:hover { color: var(--foreground, #fafafa); } .ds-segmented-btn-active { background-color: var(--surface-elevated, #181a20); color: var(--foreground, #fafafa); font-weight: 600; } .ds-segmented-btn:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Matte Nutrition Card",
+      "kind": "card",
+      "refersTo": "card-matte",
+      "description": "Flat Tier 2 telemetry card pairing tabular readouts with openCalory's semantic nutrient bars.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h3 class=\"ds-card-title\">Daily Nutrition</h3><span class=\"ds-card-kcal\">1,840 / 2,200 kcal</span></div><div class=\"ds-macro-grid\"><div class=\"ds-macro-col\"><span class=\"ds-macro-label\">Protein</span><div class=\"ds-macro-track\"><div class=\"ds-macro-fill ds-fill-protein\" style=\"width: 78%\"></div></div><span class=\"ds-macro-val\">140 / 180g</span></div><div class=\"ds-macro-col\"><span class=\"ds-macro-label\">Fat</span><div class=\"ds-macro-track\"><div class=\"ds-macro-fill ds-fill-fat\" style=\"width: 66%\"></div></div><span class=\"ds-macro-val\">46 / 70g</span></div><div class=\"ds-macro-col\"><span class=\"ds-macro-label\">Carbs</span><div class=\"ds-macro-track\"><div class=\"ds-macro-fill ds-fill-carbs\" style=\"width: 84%\"></div></div><span class=\"ds-macro-val\">185 / 220g</span></div></div></section>",
+      "css": ".ds-card { max-width: 360px; padding: 20px; border-radius: 12px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-card, #111216); color: var(--foreground, #fafafa); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-variant-numeric: tabular-nums; } .ds-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; } .ds-card-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; } .ds-card-kcal { font-size: 12px; font-weight: 600; color: var(--macro-calories, #6c8eff); } .ds-macro-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .ds-macro-col { display: flex; flex-direction: column; align-items: center; gap: 6px; } .ds-macro-label { font-size: 12px; font-weight: 500; color: var(--muted-foreground, #8b909a); } .ds-macro-track { width: 100%; height: 6px; border-radius: 9999px; background-color: var(--surface-track, rgba(255, 255, 255, 0.08)); overflow: hidden; } .ds-macro-fill { height: 100%; border-radius: 9999px; } .ds-fill-protein { background-color: var(--macro-protein, #e56b4e); } .ds-fill-fat { background-color: var(--macro-fat, #e8c547); } .ds-fill-carbs { background-color: var(--macro-carbs, #4caf79); } .ds-macro-val { font-size: 11px; font-weight: 600; color: var(--foreground, #fafafa); white-space: nowrap; }"
+    },
+    {
+      "name": "Training-Day Context Badge",
+      "kind": "chip",
+      "refersTo": "badge-training-day",
+      "description": "Compact openSuite indicator displaying sibling openLyft workout context and optional macro cycling tag.",
+      "html": "<div class=\"ds-training-badge\"><span class=\"ds-training-lead\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6.5 6.5 11 11\"/><path d=\"m21 21-1-1\"/><path d=\"m3 3 1 1\"/><path d=\"m18 22 4-4\"/><path d=\"m2 6 4-4\"/><path d=\"m3 10 7-7\"/><path d=\"m14 21 7-7\"/></svg><span>Trained today</span></span><span>Upper Hypertrophy</span><span>16 working sets</span><span class=\"ds-training-tag\">Training targets</span></div>",
+      "css": ".ds-training-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-sub, #0d0e12); color: var(--muted-foreground, #8b909a); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-training-lead { display: inline-flex; align-items: center; gap: 6px; color: var(--foreground, #fafafa); font-weight: 600; } .ds-training-lead svg { color: var(--macro-calories, #6c8eff); } .ds-training-tag { padding: 2px 6px; border-radius: 4px; background-color: rgba(76, 175, 121, 0.15); color: var(--macro-carbs, #4caf79); font-size: 10px; font-weight: 600; }"
+    },
+    {
+      "name": "Sidebar Navigation Rail",
+      "kind": "nav",
+      "refersTo": "nav-sidebar-item-active",
+      "description": "Grouped Obsidian Precision desktop navigation items with cobalt active icon accent.",
+      "html": "<nav aria-label=\"Sidebar sample\" class=\"ds-nav\"><div class=\"ds-nav-group\">Nutrition</div><a href=\"#\" aria-current=\"page\" class=\"ds-nav-item ds-nav-item-active\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/></svg><span>Dashboard</span></a><a href=\"#\" class=\"ds-nav-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.44-5 2-1.8-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z\"/><path d=\"M10 2c1 .5 2 2 2 5\"/></svg><span>Food Log</span></a></nav>",
+      "css": ".ds-nav { width: 208px; padding: 12px; border-radius: 12px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-sidebar, #0c0d10); font-family: var(--font-sans, Geist, system-ui, sans-serif); display: flex; flex-direction: column; gap: 2px; } .ds-nav-group { padding: 0 10px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(139, 144, 154, 0.75); } .ds-nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 500; color: var(--muted-foreground, #8b909a); transition: background-color 150ms ease, color 150ms ease; } .ds-nav-item:hover { background-color: rgba(24, 26, 32, 0.6); color: var(--foreground, #fafafa); } .ds-nav-item-active { background-color: var(--surface-elevated, #181a20); color: var(--foreground, #fafafa); font-weight: 600; } .ds-nav-item-active svg { color: var(--macro-calories, #6c8eff); } .ds-nav-item:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Command Palette Trigger",
+      "kind": "input",
+      "refersTo": "topbar-command-trigger",
+      "description": "Sticky desktop top-bar trigger for instant food search and route navigation via ⌘K.",
+      "html": "<button type=\"button\" class=\"ds-cmd-trigger\"><span class=\"ds-cmd-lead\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>Quick jump…</span></span><kbd class=\"ds-cmd-kbd\">⌘K</kbd></button>",
+      "css": ".ds-cmd-trigger { width: 256px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-sub, #0d0e12); color: var(--muted-foreground, #8b909a); font-family: var(--font-sans, Geist, system-ui, sans-serif); font-size: 12px; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; transition: border-color 150ms ease, color 150ms ease; } .ds-cmd-trigger:hover { border-color: var(--border-focus, rgba(255, 255, 255, 0.20)); color: var(--foreground, #fafafa); } .ds-cmd-lead { display: inline-flex; align-items: center; gap: 8px; } .ds-cmd-kbd { font-family: var(--font-mono, Geist Mono, ui-monospace, monospace); font-size: 10px; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); background-color: var(--surface-elevated, #181a20); color: var(--muted-foreground, #8b909a); } .ds-cmd-trigger:focus-visible { outline: 2px solid var(--ring, rgba(108, 142, 255, 0.75)); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Obsidian Precision Cockpit",
+    "overview": "openCalory shares the Obsidian Precision operating interface of its sibling strength tracker openLyft: a quiet, matte, instrument-grade workspace built for sub-10ms daily logging on mobile and calm multi-column nutrition review on desktop. The visual field strips away decorative chrome—no volumetric 3D glass bevels, no radial ambient glow blobs, and no red-alert diet-culture guilt—so calories, macronutrients, micronutrients, weight EMA, and openSuite training context read at a glance.\n\nDark obsidian is the default ground, stepping cleanly through four matte tonal planes separated by 1px translucent hairlines; light mode mirrors the exact same structural rhythm on cool daylight slate-paper. Chrome stays strictly achromatic so openCalory's five semantic nutrient hues act as unmistakable data signal rather than background decoration.",
+    "keyCharacteristics": [
+      "Matte tonal surface layering (#09090b dark / #f6f7f9 light) with crisp 1px hairlines and zero ambient glow blobs.",
+      "Monochrome high-contrast primary actions (#ffffff on dark, #09090b on light) paired with a five-color semantic nutrient palette reserved for telemetry.",
+      "Adherence-neutral surplus presentation (#8b909a dark / #525c6b light)—never punitive red alarms or guilt states.",
+      "Full-height docked desktop rail (232px) + edge-to-edge sticky top bar (56px), collapsing to a floating mobile bottom dock with a context-aware quick-search strip.",
+      "Geist and Geist Mono typography with tabular-nums locked across every numeric readout, arc, bar, and table."
+    ],
+    "rules": [
+      {
+        "name": "The Adherence-Neutral Rule",
+        "body": "Over-target calories and macros never turn red. Surplus states use Neutral Surplus (#8b909a / #525c6b) with explicit + delta signifiers so telemetry informs without guilt.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signal-Only Chroma Rule",
+        "body": "The five nutrient hues appear exclusively on data visualizations, nutrient legends, active nav icons, and compact status badges—never as full-card tinted fills or decorative page gradients.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every calorie count, macro ratio, weight readout, working-set count, and timestamp uses font-variant-numeric: tabular-nums so live animations and date changes never cause horizontal jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Tier Surface Rule",
+        "body": "Only Tier 1 floating chrome (modal sheets and the mobile bottom dock/search bar) may use backdrop-filter, and live blur automatically disables while a mobile keyboard is open (html.keyboard-open). All Tier 2 cards, pills, buttons, and inputs remain strictly matte with zero backdrop-filter and zero 3D bevels.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use matte tonal layering (#09090b → #0c0d10 → #111216 → #181a20 in dark; #f6f7f9 → #f0f2f5 → #ffffff → #e8ecf2 in light) with crisp 1px hairlines for all Tier 2 cards, pills, and inputs.",
+      "Do reserve the five semantic nutrient hues strictly for telemetry bars, arcs, legends, active navigation icons, and compact status indicators.",
+      "Do display calorie and macro surpluses in Neutral Surplus (#8b909a / #525c6b) with an explicit + delta rather than punitive warning colors.",
+      "Do apply tabular-nums to every numeric value, enforce >= 44px hit areas on coarse pointers, and disable transitions/transforms under prefers-reduced-motion: reduce.",
+      "Do preserve the Tier 1 / Tier 2 blur boundary: allow backdrop-filter only on floating sheets and the mobile bottom bar, and strip live blur when html.keyboard-open is active."
+    ],
+    "donts": [
+      "Don't reintroduce legacy Liquid Glass artifacts—no 3D specular bevels, no multi-stop glossy highlights, no radial ambient background blobs, and no nested backdrop-filter on Tier 2 cards or modal backdrop scrims.",
+      "Don't animate backdrop-filter in any CSS transition list.",
+      "Don't tint primary CTA buttons with nutrient colors; primary buttons stay monochrome (#ffffff on dark, #09090b on light) so nutrient accents keep unambiguous semantic meaning.",
+      "Don't use red or guilt-inducing alerts for surplus calories or missed logging days.",
+      "Don't apply pill (rounded-full) geometry to standard rectangular action buttons or cards; reserve rounded-full for linear progress bars and range sliders."
+    ]
+  }
+}

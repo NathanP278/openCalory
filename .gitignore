@@ -60,9 +60,10 @@ macroai.db*
 AGENTS.md
 CLAUDE.md
 GEMINI.md
-PRODUCT.md
-DESIGN.md
-.impeccable/
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/config.local.json
 .superpowers/
 .riff/
 .codegraph/
