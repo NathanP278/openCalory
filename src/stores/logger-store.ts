@@ -5,6 +5,7 @@ import type {
   MacroNutrients,
   Micronutrients,
   WeightLogEntry,
+  WeightLogSource,
 } from '@/types/nutrition';
 import type { TransitionDirection } from '@/lib/motion';
 
@@ -38,6 +39,13 @@ export interface AiDraft {
   items: AiDraftItem[];
 }
 
+export interface WeightPrefillDraft {
+  weightKg: number;
+  date: string;
+  source?: WeightLogSource;
+  note?: string;
+}
+
 export interface LoggerState {
   activeDate: string;
   dateDirection: TransitionDirection;
@@ -47,12 +55,14 @@ export interface LoggerState {
   aiDraft: AiDraft | null;
   editingEntry: FoodLogEntry | null;
   editingWeight: WeightLogEntry | null;
+  prefillWeight: WeightPrefillDraft | null;
   recipeSeedIngredients: CustomRecipeIngredient[] | null;
   undoToast: UndoToastItem | null;
   isCommandPaletteOpen: boolean;
   isOnboardingOpen: boolean;
   syncAuthLocked: boolean;
   openSheet: (sheet: LogSheetType, mealSlot?: string) => void;
+  openWeightPrefill: (draft: WeightPrefillDraft) => void;
   closeSheet: () => void;
   setSearchInitialQuery: (query: string) => void;
   setActiveDate: (date: string) => void;
@@ -108,6 +118,7 @@ export const useLoggerStore = create<LoggerState>((set) => ({
   aiDraft: null,
   editingEntry: null,
   editingWeight: null,
+  prefillWeight: null,
   recipeSeedIngredients: null,
   undoToast: null,
   isCommandPaletteOpen: false,
@@ -118,12 +129,19 @@ export const useLoggerStore = create<LoggerState>((set) => ({
       activeSheet: sheet,
       activeMealSlot: mealSlot ?? (state.activeMealSlot || 'log'),
     })),
+  openWeightPrefill: (draft) =>
+    set({
+      editingWeight: null,
+      prefillWeight: draft,
+      activeSheet: 'weight',
+    }),
   closeSheet: () =>
     set({
       activeSheet: null,
       searchInitialQuery: '',
       activeMealSlot: 'log',
       editingWeight: null,
+      prefillWeight: null,
     }),
   setSearchInitialQuery: (query) => set({ searchInitialQuery: query }),
   setActiveDate: (date) =>

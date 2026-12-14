@@ -89,7 +89,45 @@ export function getWeekdayKey(isoDate: string): WeekdayKey {
   return WEEKDAY_FROM_GET_DAY[new Date().getDay()];
 }
 
-export function resolveGoalsForDate(goals: UserGoals, isoDate: string): UserGoals {
+export function resolveTrainingDayTargets(goals: UserGoals): DailyMacroTargets {
+  if (goals.trainingDayTargets) return goals.trainingDayTargets;
+  if (goals.weeklySchedule) {
+    let highest: DailyMacroTargets | null = null;
+    for (const key of WEEKDAY_KEYS) {
+      const day = goals.weeklySchedule[key];
+      if (!day || !Number.isFinite(day.calories)) continue;
+      if (!highest || day.calories > highest.calories) highest = day;
+    }
+    if (highest && highest.calories > goals.dailyCalories) return highest;
+  }
+  return scaleMacrosForDayCalories(
+    {
+      calories: goals.dailyCalories,
+      proteinG: goals.proteinG,
+      carbsG: goals.carbsG,
+      fatG: goals.fatG,
+      fiberG: goals.fiberG,
+    },
+    goals.dailyCalories + 150
+  );
+}
+
+export function resolveGoalsForDate(
+  goals: UserGoals,
+  isoDate: string,
+  options?: { isTrainingDay?: boolean }
+): UserGoals {
+  if (options?.isTrainingDay && goals.trainingDayCyclingEnabled) {
+    const td = resolveTrainingDayTargets(goals);
+    return {
+      ...goals,
+      dailyCalories: Number.isFinite(td.calories) ? td.calories : goals.dailyCalories,
+      proteinG: Number.isFinite(td.proteinG) ? td.proteinG : goals.proteinG,
+      carbsG: Number.isFinite(td.carbsG) ? td.carbsG : goals.carbsG,
+      fatG: Number.isFinite(td.fatG) ? td.fatG : goals.fatG,
+      fiberG: Number.isFinite(td.fiberG) ? td.fiberG : goals.fiberG,
+    };
+  }
   if (!goals.weeklyCyclingEnabled || !goals.weeklySchedule) return goals;
   const day = goals.weeklySchedule[getWeekdayKey(isoDate)];
   if (!day) return goals;

@@ -122,15 +122,36 @@ export interface CustomRecipe {
   createdAt: number;
 }
 
+export type WeightLogSource = 'manual' | 'apple_health' | 'openlyft';
+
 export interface WeightLogEntry {
   id: string;
   date: string;
   weightKg: number;
   note?: string;
-  source: 'manual' | 'apple_health';
+  source: WeightLogSource;
   recordedAt: string;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface TrainingDaySummary {
+  id: string; // 'YYYY-MM-DD'
+  date: string; // 'YYYY-MM-DD'
+  sessionCount: number;
+  durationSec: number;
+  workingSets: number;
+  volumeKg: number;
+  primaryMuscles: string[];
+  sessionNames: string[];
+  updatedAt: number;
+}
+
+export interface SuiteBridgeStatus {
+  configured: boolean;
+  mode: 'shared-db' | 'rest-bridge' | 'file-only';
+  bridgeKeySource?: 'OPENSUITE_BRIDGE_KEY' | 'SHORTCUT_API_KEY';
+  trainingDaysCount?: number;
 }
 
 export interface PinnedFood {
@@ -199,6 +220,8 @@ export interface UserGoals {
   goalDeltaKcal?: number;
   weeklyCyclingEnabled?: boolean;
   weeklySchedule?: Record<WeekdayKey, DailyMacroTargets>;
+  trainingDayCyclingEnabled?: boolean;
+  trainingDayTargets?: DailyMacroTargets;
   weightUnit?: 'kg' | 'lb';
   unitSystem?: UnitSystem;
   onboardingCompletedAt?: number;

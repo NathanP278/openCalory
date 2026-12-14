@@ -273,7 +273,7 @@ describe('openCaloryDB & Nutrition Scaling Helpers', () => {
       v1Db.close();
 
       await db.open();
-      expect(db.verno).toBe(2);
+      expect(db.verno).toBe(3);
       const preserved = await db.foodLogs.get('v1-log-1');
       expect(preserved?.name).toBe('Steamed Rice');
 

@@ -66,14 +66,28 @@ export const UserGoalsSchema = z.object({
   micronutrientTargets: z.record(z.string(), z.number().optional()).default({}),
   mealSlots: z.array(MealSlotConfigSchema).optional(), targetMode: z.enum(['calculator', 'custom']).optional(),
   goalDeltaKcal: z.number().optional(), weeklyCyclingEnabled: z.boolean().optional(),
-  weeklySchedule: WeeklyScheduleSchema.optional(), weightUnit: z.enum(['kg', 'lb']).optional(),
+  weeklySchedule: WeeklyScheduleSchema.optional(),
+  trainingDayCyclingEnabled: z.boolean().optional(),
+  trainingDayTargets: DailyMacroTargetsSchema.optional(),
+  weightUnit: z.enum(['kg', 'lb']).optional(),
   unitSystem: z.enum(['metric', 'imperial']).optional(), onboardingCompletedAt: z.number().optional(),
   onboardingDismissedAt: z.number().optional(), lastCheckInAt: z.number().optional(),
   lastCheckInDismissedAt: z.number().optional(), profile: UserProfileSchema.optional(), updatedAt: z.number(),
 });
 export const WeightLogEntrySchema = z.object({
   id: z.string(), date: z.string(), weightKg: z.number(), note: z.string().optional(),
-  source: z.enum(['manual', 'apple_health']), recordedAt: z.string(), createdAt: z.number(), updatedAt: z.number(),
+  source: z.enum(['manual', 'apple_health', 'openlyft']), recordedAt: z.string(), createdAt: z.number(), updatedAt: z.number(),
+});
+export const TrainingDaySummarySchema = z.object({
+  id: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sessionCount: z.number().int().min(0),
+  durationSec: z.number().int().min(0),
+  workingSets: z.number().int().min(0),
+  volumeKg: z.number().min(0),
+  primaryMuscles: z.array(z.string()).default([]),
+  sessionNames: z.array(z.string()).default([]),
+  updatedAt: z.number().int().nonnegative(),
 });
 export const PinnedFoodSchema = z.object({
   id: z.string(), kind: z.enum(['food', 'recipe']), refId: z.string(), pinnedAt: z.number(),
@@ -95,7 +109,11 @@ const V2_TABLES = {
   pinnedFoods: z.array(PinnedFoodSchema).default([]),
 };
 
-export const CentralTablesSyncSchema = z.object({ ...V2_TABLES, tombstones: z.array(SyncTombstoneSchema).default([]) });
+export const CentralTablesSyncSchema = z.object({
+  ...V2_TABLES,
+  tombstones: z.array(SyncTombstoneSchema).default([]),
+  trainingDays: z.array(TrainingDaySummarySchema).optional(),
+});
 export const OpenCaloryBackupV1Schema = z.object({ version: z.literal(1), exportedAt: z.number(), tables: z.object(V1_TABLES) });
 export const OpenCaloryBackupV2Schema = z.object({ version: z.literal(2), exportedAt: z.number(), tables: z.object(V2_TABLES) });
 export const OpenCaloryBackupSchema = z.discriminatedUnion('version', [OpenCaloryBackupV1Schema, OpenCaloryBackupV2Schema]);

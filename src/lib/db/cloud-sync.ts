@@ -5,7 +5,7 @@ import Dexie, {
 import type { OpenCaloryDB } from './opencalory-db';
 import type {
   CustomRecipe, FoodItem, FoodLogEntry, PinnedFood,
-  SyncTombstone, UserGoals, WeightLogEntry,
+  SyncTombstone, TrainingDaySummary, UserGoals, WeightLogEntry,
 } from '@/types/nutrition';
 import type { CentralTableCounts, CentralTableName, ServerDbMode } from './server-db';
 import { useLoggerStore } from '@/stores/logger-store';
@@ -39,7 +39,7 @@ interface SyncApiResponse {
   tables?: Partial<{
     foodLogs: FoodLogEntry[]; foodsCache: FoodItem[]; customRecipes: CustomRecipe[];
     userGoals: UserGoals[]; weightLogs: WeightLogEntry[]; pinnedFoods: PinnedFood[];
-    tombstones: SyncTombstone[];
+    tombstones: SyncTombstone[]; trainingDays: TrainingDaySummary[];
   }>;
   counts?: CentralTableCounts; error?: string;
 }
@@ -196,7 +196,10 @@ async function runSyncWithCentralDb(dbInstance: OpenCaloryDB, options?: { forceP
   }
 
   const incoming = data.tables ?? {};
-  const dexieTables = ALL_DEXIE_TABLES.map((t) => dbInstance[t]);
+  const hasTrainingDays = Array.isArray(incoming.trainingDays);
+  const dexieTables = hasTrainingDays
+    ? [...ALL_DEXIE_TABLES.map((t) => dbInstance[t]), dbInstance.trainingDays]
+    : ALL_DEXIE_TABLES.map((t) => dbInstance[t]);
   isHydratingFromServer = true;
   try {
     await dbInstance.transaction('rw', dexieTables, async () => {
@@ -204,6 +207,9 @@ async function runSyncWithCentralDb(dbInstance: OpenCaloryDB, options?: { forceP
       for (const t of ALL_DEXIE_TABLES) {
         const rows = incoming[t];
         if (rows && rows.length > 0) await (dbInstance[t] as unknown as { bulkPut(r: unknown[]): Promise<unknown> }).bulkPut(rows);
+      }
+      if (hasTrainingDays && incoming.trainingDays!.length > 0) {
+        await dbInstance.trainingDays.bulkPut(incoming.trainingDays!);
       }
     });
   } finally {

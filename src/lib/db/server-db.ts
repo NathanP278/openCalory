@@ -1,11 +1,11 @@
 import { createClient, type Client, type InStatement } from '@libsql/client';
 import {
   CentralTablesSyncSchema, CustomRecipeSchema, FoodItemSchema, FoodLogEntrySchema,
-  PinnedFoodSchema, SyncTombstoneSchema, UserGoalsSchema, WeightLogEntrySchema,
+  PinnedFoodSchema, SyncTombstoneSchema, TrainingDaySummarySchema, UserGoalsSchema, WeightLogEntrySchema,
 } from './backup';
 import type {
   CustomRecipe, FoodItem, FoodLogEntry, PinnedFood,
-  SyncTableName, SyncTombstone, UserGoals, WeightLogEntry,
+  SyncTableName, SyncTombstone, TrainingDaySummary, UserGoals, WeightLogEntry,
 } from '@/types/nutrition';
 
 export type CentralTableName = SyncTableName;
@@ -19,10 +19,11 @@ export interface CentralTablesPayload {
   foodLogs: FoodLogEntry[]; foodsCache: FoodItem[]; customRecipes: CustomRecipe[];
   userGoals: UserGoals[]; weightLogs: WeightLogEntry[]; pinnedFoods: PinnedFood[];
   tombstones: SyncTombstone[];
+  trainingDays?: TrainingDaySummary[];
 }
 export interface CentralTableCounts {
   foodLogs: number; foodsCache: number; customRecipes: number; userGoals: number;
-  weightLogs: number; pinnedFoods: number; tombstones?: number;
+  weightLogs: number; pinnedFoods: number; tombstones?: number; trainingDays?: number;
 }
 export interface AllCentralTablesResult { tables: CentralTablesPayload; counts: CentralTableCounts; }
 export interface TableMutationInput {
@@ -49,7 +50,10 @@ CREATE TABLE IF NOT EXISTS pinned_foods (id TEXT PRIMARY KEY, kind TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS tombstones (id TEXT PRIMARY KEY, table_name TEXT NOT NULL, record_id TEXT NOT NULL, deleted_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_tombstones_table_record ON tombstones(table_name, record_id);
 CREATE INDEX IF NOT EXISTS idx_tombstones_deleted_at ON tombstones(deleted_at);
+CREATE TABLE IF NOT EXISTS training_days (id TEXT PRIMARY KEY, date TEXT NOT NULL, session_count INTEGER NOT NULL, duration_sec INTEGER NOT NULL, working_sets INTEGER NOT NULL, volume_kg REAL NOT NULL, updated_at INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_training_days_date ON training_days(date DESC);
 CREATE TABLE IF NOT EXISTS server_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
+INSERT OR REPLACE INTO server_metadata (key, value, updated_at) VALUES ('opensuite_weight_source_openlyft', '1', CAST(strftime('%s', 'now') AS INTEGER) * 1000);
 `;
 
 let cachedClient: Client | null = null;
@@ -162,7 +166,7 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
   await ensureServerSchema();
   const client = getLibsqlClient();
   const cutoff = Date.now() - TOMBSTONE_RETENTION_MS;
-  const [foodLogsRes, foodsCacheRes, customRecipesRes, userGoalsRes, weightLogsRes, pinnedFoodsRes, tombstonesRes] =
+  const [foodLogsRes, foodsCacheRes, customRecipesRes, userGoalsRes, weightLogsRes, pinnedFoodsRes, tombstonesRes, trainingDaysRes] =
     await Promise.all([
       client.execute('SELECT data FROM food_logs ORDER BY created_at ASC'),
       client.execute('SELECT data FROM foods_cache ORDER BY updated_at DESC'),
@@ -171,6 +175,7 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
       client.execute('SELECT data FROM weight_logs ORDER BY date DESC, recorded_at DESC, created_at DESC'),
       client.execute('SELECT data FROM pinned_foods ORDER BY pinned_at DESC'),
       client.execute({ sql: 'SELECT id, table_name, record_id, deleted_at FROM tombstones WHERE deleted_at >= ? ORDER BY deleted_at DESC', args: [cutoff] }),
+      client.execute('SELECT data FROM training_days ORDER BY date DESC'),
     ]);
 
   const foodLogs = parseJsonRows(foodLogsRes.rows as Array<Record<string, unknown>>, FoodLogEntrySchema) as FoodLogEntry[];
@@ -179,6 +184,7 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
   const userGoals = parseJsonRows(userGoalsRes.rows as Array<Record<string, unknown>>, UserGoalsSchema) as UserGoals[];
   const weightLogs = parseJsonRows(weightLogsRes.rows as Array<Record<string, unknown>>, WeightLogEntrySchema) as WeightLogEntry[];
   const pinnedFoods = parseJsonRows(pinnedFoodsRes.rows as Array<Record<string, unknown>>, PinnedFoodSchema) as PinnedFood[];
+  const trainingDays = parseJsonRows(trainingDaysRes.rows as Array<Record<string, unknown>>, TrainingDaySummarySchema) as TrainingDaySummary[];
   const tombstones: SyncTombstone[] = [];
   for (const r of tombstonesRes.rows as Array<Record<string, unknown>>) {
     if (typeof r.id === 'string' && typeof r.table_name === 'string' && typeof r.record_id === 'string') {
@@ -186,9 +192,80 @@ export async function getAllCentralTables(): Promise<AllCentralTablesResult> {
     }
   }
   return {
-    tables: { foodLogs, foodsCache, customRecipes, userGoals, weightLogs, pinnedFoods, tombstones },
-    counts: { foodLogs: foodLogs.length, foodsCache: foodsCache.length, customRecipes: customRecipes.length, userGoals: userGoals.length, weightLogs: weightLogs.length, pinnedFoods: pinnedFoods.length, tombstones: tombstones.length },
+    tables: { foodLogs, foodsCache, customRecipes, userGoals, weightLogs, pinnedFoods, tombstones, trainingDays },
+    counts: { foodLogs: foodLogs.length, foodsCache: foodsCache.length, customRecipes: customRecipes.length, userGoals: userGoals.length, weightLogs: weightLogs.length, pinnedFoods: pinnedFoods.length, tombstones: tombstones.length, trainingDays: trainingDays.length },
   };
+}
+
+export async function detectSharedOpenLyftDb(): Promise<boolean> {
+  const status = getServerDbStatus();
+  if (!status.configured) return false;
+  try {
+    await ensureServerSchema();
+    const res = await getLibsqlClient().execute(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('ol_workouts', 'ol_routines', 'ol_user_settings') LIMIT 1"
+    );
+    return res.rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export async function getAllTrainingDays(): Promise<TrainingDaySummary[]> {
+  await ensureServerSchema();
+  const res = await getLibsqlClient().execute('SELECT data FROM training_days ORDER BY date DESC');
+  return parseJsonRows(res.rows as Array<Record<string, unknown>>, TrainingDaySummarySchema) as TrainingDaySummary[];
+}
+
+export async function upsertTrainingDays(days: TrainingDaySummary[]): Promise<number> {
+  if (days.length === 0) return 0;
+  await ensureServerSchema();
+  const client = getLibsqlClient();
+  const existingRes = await client.execute('SELECT id, updated_at FROM training_days');
+  const existingUpdated = new Map<string, number>();
+  for (const r of existingRes.rows as Array<Record<string, unknown>>) {
+    if (typeof r.id === 'string') existingUpdated.set(r.id, Number(r.updated_at ?? 0));
+  }
+  const stmts: InStatement[] = [];
+  for (const raw of days) {
+    const td = TrainingDaySummarySchema.parse(raw);
+    const prev = existingUpdated.get(td.id);
+    if (prev !== undefined && td.updatedAt < prev) continue;
+    existingUpdated.set(td.id, td.updatedAt);
+    stmts.push({
+      sql: `INSERT OR REPLACE INTO training_days
+            (id, date, session_count, duration_sec, working_sets, volume_kg, updated_at, data)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        td.id, td.date, td.sessionCount, td.durationSec,
+        td.workingSets, td.volumeKg, td.updatedAt, JSON.stringify(td),
+      ],
+    });
+  }
+  if (stmts.length > 0) await client.batch(stmts, 'write');
+  return stmts.length;
+}
+
+export async function mergeIncomingWeightLogs(entries: WeightLogEntry[]): Promise<number> {
+  if (entries.length === 0) return 0;
+  await ensureServerSchema();
+  const client = getLibsqlClient();
+  const existingRes = await client.execute('SELECT id, updated_at FROM weight_logs');
+  const existingUpdated = new Map<string, number>();
+  for (const r of existingRes.rows as Array<Record<string, unknown>>) {
+    if (typeof r.id === 'string') existingUpdated.set(r.id, Number(r.updated_at ?? 0));
+  }
+  const toPut: WeightLogEntry[] = [];
+  for (const entry of entries) {
+    const prev = existingUpdated.get(entry.id);
+    if (prev !== undefined && entry.updatedAt < prev) continue;
+    existingUpdated.set(entry.id, entry.updatedAt);
+    toPut.push(entry);
+  }
+  if (toPut.length > 0) {
+    await applyTableMutation({ table: 'weightLogs', op: 'put', values: toPut });
+  }
+  return toPut.length;
 }
 
 export async function getWeightLogById(id: string): Promise<WeightLogEntry | null> {

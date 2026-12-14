@@ -5,7 +5,7 @@ import path from 'node:path';
 
 export type DiagnosticOperation =
   | 'ai_health' | 'ai_meal_scan' | 'ai_refine' | 'ai_label_ocr' | 'ai_meal_ideas'
-  | 'sync_read' | 'sync_write' | 'auth_session' | 'food_lookup' | 'weight_export' | 'weight_import';
+  | 'sync_read' | 'sync_write' | 'auth_session' | 'food_lookup' | 'weight_export' | 'weight_import' | 'suite_bridge';
 
 export type DiagnosticFailure =
   | 'timeout' | 'cancelled' | 'connection' | 'credentials'
@@ -41,7 +41,7 @@ const FILE_MODE = 0o600;
 const VALID_COMPONENTS = new Set<DiagnosticComponent>(['server', 'api', 'ai_provider']);
 const VALID_OPERATIONS = new Set<DiagnosticOperation>([
   'ai_health', 'ai_meal_scan', 'ai_refine', 'ai_label_ocr', 'ai_meal_ideas',
-  'sync_read', 'sync_write', 'auth_session', 'food_lookup', 'weight_export', 'weight_import',
+  'sync_read', 'sync_write', 'auth_session', 'food_lookup', 'weight_export', 'weight_import', 'suite_bridge',
 ]);
 const VALID_PHASES = new Set<'ping' | 'completion' | 'model_output'>(['ping', 'completion', 'model_output']);
 const VALID_OUTCOMES = new Set<'ok' | DiagnosticFailure>([

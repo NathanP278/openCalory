@@ -89,6 +89,7 @@ export function computeRangeAnalytics(
   endDate: string,
   rangeDays: RangeDays,
   latestWeightKg?: number | null,
+  trainingDates?: ReadonlySet<string>,
 ): RangeAnalytics {
   // Single-pass macro accumulation per date (skips throwaway MicroMetric allocations)
   const dayTotals = new Map<string, [number, number, number, number, number]>();
@@ -131,7 +132,9 @@ export function computeRangeAnalytics(
       endMs !== null ? new Date(endMs + offset * 86_400_000).toISOString().slice(0, 10) : endDate;
     const acc = dayTotals.get(date);
     const isLogged = acc !== undefined;
-    const g = resolveGoalsForDate(goals, date);
+    const g = resolveGoalsForDate(goals, date, {
+      isTrainingDay: trainingDates ? trainingDates.has(date) : false,
+    });
 
     const calories = isLogged ? Math.round(acc[0]) : 0;
     const protein = isLogged ? round1(acc[1]) : 0;

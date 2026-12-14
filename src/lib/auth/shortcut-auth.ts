@@ -80,3 +80,37 @@ export function requireShortcutAuth(
 
   return { ok: true };
 }
+
+export function getSuiteBridgeKeySource(): 'OPENSUITE_BRIDGE_KEY' | 'SHORTCUT_API_KEY' | null {
+  if (process.env.OPENSUITE_BRIDGE_KEY?.trim()) return 'OPENSUITE_BRIDGE_KEY';
+  if (process.env.SHORTCUT_API_KEY?.trim()) return 'SHORTCUT_API_KEY';
+  return null;
+}
+
+export function requireSuiteBridgeAuth(
+  request: Request
+): { ok: true } | { response: NextResponse } {
+  const configuredSecret =
+    process.env.OPENSUITE_BRIDGE_KEY?.trim() || process.env.SHORTCUT_API_KEY?.trim() || '';
+
+  if (!configuredSecret) {
+    return {
+      response: NextResponse.json(
+        { error: 'OPENSUITE_BRIDGE_KEY or SHORTCUT_API_KEY is not configured on the server.' },
+        { status: 503, headers: NO_STORE_HEADERS }
+      ),
+    };
+  }
+
+  const token = extractBearerToken(request.headers.get('authorization'));
+  if (!token || !verifyShortcutApiKey(token, configuredSecret)) {
+    return {
+      response: NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      ),
+    };
+  }
+
+  return { ok: true };
+}
