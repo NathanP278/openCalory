@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Offline-first, adherence-neutral calorie & macro tracking PWA',
     start_url: '/',
     display: 'standalone',
-    background_color: '#121316',
-    theme_color: '#121316',
+    background_color: '#09090b',
+    theme_color: '#09090b',
     icons: [
       {
         src: '/icons/icon-192.png',

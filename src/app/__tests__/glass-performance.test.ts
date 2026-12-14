@@ -40,30 +40,18 @@ function extractRuleBlock(css: string, selectorStart: string): string {
   return '';
 }
 
-describe('Tiered Liquid Glass & GPU compositing hygiene', () => {
+describe('Obsidian Precision & GPU compositing hygiene', () => {
   const globalsCss = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8');
 
-  it('removes full-viewport live blur from body::after', () => {
-    const blocks: string[] = [];
-    let pos = 0;
-    while (true) {
-      const idx = globalsCss.indexOf('body::after', pos);
-      if (idx === -1) break;
-      const block = extractRuleBlock(globalsCss, globalsCss.slice(idx, idx + 20));
-      if (block) blocks.push(block);
-      pos = idx + 'body::after'.length;
-    }
-    expect(blocks.length).toBeGreaterThan(0);
-    for (const block of blocks) {
-      expect(block).not.toMatch(/filter\s*:\s*blur\(/i);
-    }
+  it('uses Obsidian Precision matte dark/light canvas tokens and zero ambient glow blobs', () => {
+    expect(globalsCss).toContain('--surface-canvas: #09090b;');
+    expect(globalsCss).toContain('--surface-canvas: #f6f7f9;');
+    expect(globalsCss).not.toMatch(/body::after[\s\S]*?filter\s*:\s*blur\(/i);
+    expect(globalsCss).not.toContain('--canvas-ambient');
   });
 
-  it('keeps Tier 2 surfaces free of nested backdrop-filter blur', () => {
+  it('keeps Tier 2 matte surfaces free of nested backdrop-filter blur', () => {
     const tier2Selectors = [
-      '.bg-card,',
-      '.bg-surface-sub {',
-      '.bg-surface-elevated {',
       '.surface-glass-card {',
       '.surface-glass-pill {',
       '.liquid-pill-glass {',

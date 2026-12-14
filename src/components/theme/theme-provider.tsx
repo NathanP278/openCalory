@@ -114,21 +114,21 @@ function applyThemeClass(resolved: ResolvedTheme, animate = false) {
     (resolved === "dark" && !currentIsDark);
 
   if (animate && changed) {
-    root.classList.add("theme-transitioning");
+    root.classList.add("theme-instant");
     if (themeTransitionTimer) {
       clearTimeout(themeTransitionTimer);
     }
     themeTransitionTimer = setTimeout(() => {
-      root.classList.remove("theme-transitioning");
+      root.classList.remove("theme-instant");
       themeTransitionTimer = null;
-    }, 460);
+    }, 60);
   }
 
   root.classList.remove("light", "dark");
   root.classList.add(resolved);
 
   // Sync iOS Safari status-bar / bottom-bar tint with the active in-app theme
-  const themeColor = resolved === "light" ? "#f2f4f8" : "#1e2229";
+  const themeColor = resolved === "light" ? "#f6f7f9" : "#09090b";
   const existing = document.querySelectorAll('meta[name="theme-color"]');
   if (existing.length > 0) {
     existing.forEach((meta) => {
