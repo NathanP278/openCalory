@@ -16,6 +16,7 @@ import { offsetIsoDate } from '@/lib/recipes/recipe-builder';
 import { MacroBentoGrid, type DayNutritionPoint } from '@/components/dashboard/macro-bento-grid';
 import { HabitsAnalyticsGrid, type LoggedDayDot } from '@/components/dashboard/habits-analytics-grid';
 import { MicronutrientPanel } from '@/components/dashboard/micronutrient-panel';
+import { TrainingDayBadge } from '@/components/suite/training-day-badge';
 import { AppShell } from '@/components/shell/app-shell';
 import { SettingsHeaderLink } from '@/components/shell/settings-header-link';
 import { DatePickerPopover } from '@/components/log/date-picker-popover';
@@ -107,6 +108,18 @@ export default function HomePage() {
   }, [windowStartDate, activeDate]);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
   const weightLogs = useLiveQuery(() => db.weightLogs.toArray(), []);
+  const rangeTrainingDays = useLiveQuery(
+    () => db.trainingDays.where('date').between(windowStartDate, activeDate, true, true).toArray(),
+    [windowStartDate, activeDate]
+  );
+  const trainingDaysByDate = useMemo(() => {
+    const map = new Map<string, (typeof rangeTrainingDays extends Array<infer T> | undefined ? T : never)>();
+    for (const td of rangeTrainingDays ?? []) {
+      if (td.sessionCount > 0) map.set(td.date, td);
+    }
+    return map;
+  }, [rangeTrainingDays]);
+  const activeTrainingDay = trainingDaysByDate.get(activeDate) ?? null;
 
   const [targetsPromptDismissed, setTargetsPromptDismissed] = useState(() => {
     try {
@@ -126,7 +139,10 @@ export default function HomePage() {
 
   const activeGoals = userGoals ?? FALLBACK_GOALS;
   const weightUnit: 'kg' | 'lb' = resolveUnitSystem(activeGoals) === 'imperial' ? 'lb' : 'kg';
-  const resolvedActiveGoals = useMemo(() => resolveGoalsForDate(activeGoals, activeDate), [activeGoals, activeDate]);
+  const resolvedActiveGoals = useMemo(
+    () => resolveGoalsForDate(activeGoals, activeDate, { isTrainingDay: Boolean(activeTrainingDay) }),
+    [activeGoals, activeDate, activeTrainingDay]
+  );
   const safeRangeLogs = useMemo(() => rangeLogs ?? [], [rangeLogs]);
   const safeWeightLogs = useMemo(() => weightLogs ?? [], [weightLogs]);
 
@@ -163,7 +179,7 @@ export default function HomePage() {
     for (let i = -6; i <= 0; i++) {
       const iso = offsetIsoDate(activeDate, i);
       const dayEntries = logsByDate.get(iso) ?? [];
-      const dayGoals = resolveGoalsForDate(activeGoals, iso);
+      const dayGoals = resolveGoalsForDate(activeGoals, iso, { isTrainingDay: trainingDaysByDate.has(iso) });
       const [y, m, d] = iso.split('-').map(Number);
       let cal = 0, pro = 0, fat = 0, carbs = 0;
       for (const e of dayEntries) {
@@ -187,14 +203,14 @@ export default function HomePage() {
       });
     }
     return days;
-  }, [activeDate, logsByDate, activeGoals]);
+  }, [activeDate, logsByDate, activeGoals, trainingDaysByDate]);
 
   const thirtyDayDots: LoggedDayDot[] = useMemo(() => {
     const dots: LoggedDayDot[] = [];
     for (let i = -29; i <= 0; i++) {
       const iso = offsetIsoDate(activeDate, i);
       const entries = logsByDate.get(iso) ?? [];
-      const dayTarget = resolveGoalsForDate(activeGoals, iso).dailyCalories;
+      const dayTarget = resolveGoalsForDate(activeGoals, iso, { isTrainingDay: trainingDaysByDate.has(iso) }).dailyCalories;
       const cal = entries.reduce((sum, e) => sum + (Number(e.nutritionSnapshot?.calories) || 0), 0);
       dots.push({
         date: iso,
@@ -205,7 +221,7 @@ export default function HomePage() {
       });
     }
     return dots;
-  }, [activeDate, logsByDate, activeGoals]);
+  }, [activeDate, logsByDate, activeGoals, trainingDaysByDate]);
 
   const sortedLogs = useMemo(() => [...activeLogs].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), [activeLogs]);
 
@@ -248,7 +264,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <PageStagger className="flex flex-col gap-5 sm:gap-7 px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-8">
+      <PageStagger className="flex flex-col gap-5 sm:gap-6">
         <StaggerItem>
           <header
             onTouchStart={(e) => { headerTouchStartX.current = e.touches[0]?.clientX ?? null; }}
@@ -258,14 +274,11 @@ export default function HomePage() {
               headerTouchStartX.current = null;
               if (Math.abs(dx) >= 48) navigateDate(offsetIsoDate(activeDate, dx > 0 ? -1 : 1), dx > 0 ? 'backward' : 'forward');
             }}
-            className="flex items-center justify-between gap-2.5"
+            className="flex items-start justify-between gap-2.5"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">Dashboard</h1>
-                <span className="text-xs font-medium text-muted-foreground hidden sm:inline">openCalory</span>
-              </div>
-              <div className="flex items-center gap-1.5 min-w-0 mt-1">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground truncate">Dashboard</h1>
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0 mt-1.5">
                 <DatePickerPopover
                   activeDate={activeDate}
                   onSelectDate={(iso) => navigateDate(iso)}
@@ -274,7 +287,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       title="Choose date"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full liquid-pill-glass text-[11px] font-medium text-muted-foreground hover:text-foreground max-w-full"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md liquid-pill-glass text-[11px] font-medium text-muted-foreground hover:text-foreground max-w-full"
                     >
                       <Calendar className="w-3 h-3 text-muted-foreground shrink-0" aria-hidden="true" />
                       <span className="truncate" suppressHydrationWarning>{dateInfo.kicker}</span>
@@ -285,21 +298,30 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => navigateDate(getTodayIsoDate())}
-                    className="touch-target inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold liquid-pill-glass text-foreground shrink-0"
+                    className="touch-target inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold liquid-pill-glass text-foreground shrink-0"
                   >
                     <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
                     <span>Today</span>
                   </button>
                 )}
               </div>
+              {activeTrainingDay && (
+                <div className="mt-2">
+                  <TrainingDayBadge
+                    trainingDay={activeTrainingDay}
+                    isToday={dateInfo.isToday}
+                    targetsActive={Boolean(activeGoals.trainingDayCyclingEnabled)}
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => navigateDate(offsetIsoDate(activeDate, -1), 'backward')}
                 aria-label="Previous day"
-                className="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center liquid-pill-glass text-muted-foreground hover:text-foreground"
+                className="touch-target w-9 h-9 rounded-lg flex items-center justify-center liquid-pill-glass text-muted-foreground hover:text-foreground"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -307,7 +329,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => navigateDate(offsetIsoDate(activeDate, 1), 'forward')}
                 aria-label="Next day"
-                className="touch-target w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center liquid-pill-glass text-muted-foreground hover:text-foreground"
+                className="touch-target w-9 h-9 rounded-lg flex items-center justify-center liquid-pill-glass text-muted-foreground hover:text-foreground"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -320,15 +342,15 @@ export default function HomePage() {
           {showFirstRunTargetsCard && (
             <motion.div
               key="first-run-targets-banner"
-              initial={isTestEnvironment() ? false : { opacity: 0, y: -12, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={isTestEnvironment() ? undefined : { opacity: 0, y: -10, scale: 0.96 }}
+              initial={isTestEnvironment() ? false : { opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={isTestEnvironment() ? undefined : { opacity: 0, y: -8 }}
               transition={SPRING_EXPRESSIVE}
               data-testid="first-run-targets-banner"
-              className="bg-card border border-border rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
+              className="bg-card border border-border rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 rounded-full liquid-pill-glass flex items-center justify-center text-foreground shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[var(--macro-calories)]/15 text-[var(--macro-calories)] flex items-center justify-center shrink-0">
                   <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
@@ -342,7 +364,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => { triggerHaptic(8); openOnboarding(); }}
-                  className="touch-target px-4 py-2 rounded-full liquid-pill-primary text-xs font-semibold"
+                  className="touch-target h-9 px-3.5 rounded-lg liquid-pill-primary text-xs font-semibold"
                 >
                   Set My Targets
                 </button>
@@ -354,7 +376,7 @@ export default function HomePage() {
                     setTargetsPromptDismissed(true);
                     try { window.localStorage?.setItem('opencalory-onboard-targets-dismissed', '1'); } catch {}
                   }}
-                  className="touch-target tactile-press w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-sub"
+                  className="touch-target tactile-press w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-elevated"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -364,7 +386,7 @@ export default function HomePage() {
         </AnimatePresence>
 
         <div style={{ viewTransitionName: 'date-stage' }} className="space-y-5 sm:space-y-6">
-          <div key={`bento-${activeDate}`} className={`grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 md:items-stretch ${dateSlideClass}`}>
+          <div key={`bento-${activeDate}`} className={`grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 md:items-stretch ${dateSlideClass}`}>
             <StaggerItem className="md:col-span-6 lg:col-span-5 flex">
               <MacroBentoGrid summary={summary} weeklyDays={weeklyDays} onSelectDate={(iso) => navigateDate(iso)} className="w-full" />
             </StaggerItem>
@@ -373,20 +395,20 @@ export default function HomePage() {
             </StaggerItem>
           </div>
 
-          <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-start">
+          <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
             <div className="lg:col-span-7 space-y-5 sm:space-y-6">
-              <div data-testid="dashboard-quick-tools" className={`grid gap-2.5 sm:gap-4 ${isLocalOnly ? 'grid-cols-1' : 'grid-cols-2'}`}>
+              <div data-testid="dashboard-quick-tools" className={`grid gap-3 sm:gap-4 ${isLocalOnly ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {!isLocalOnly && (
                   <button
                     type="button"
                     onClick={() => { triggerHaptic(8); openSheet('meal-ideas'); }}
-                    className="touch-target tactile-press macro-card-interactive bg-card border border-border rounded-2xl p-2.5 sm:p-4 text-left flex items-center gap-2 sm:gap-3 min-w-0"
+                    className="touch-target tactile-press macro-card-interactive bg-card border border-border rounded-xl p-3.5 sm:p-4 text-left flex items-center gap-3 min-w-0"
                   >
-                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full liquid-pill-glass flex items-center justify-center text-foreground shrink-0">
-                      <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                    <span className="w-9 h-9 rounded-lg bg-[var(--macro-calories)]/15 text-[var(--macro-calories)] flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-xs sm:text-sm font-bold text-foreground truncate">AI Meal Ideas</span>
+                      <span className="block text-xs sm:text-sm font-semibold text-foreground truncate">AI Meal Ideas</span>
                       <span className="block text-[11px] text-muted-foreground truncate tabular-nums">
                         {summary.calories.remaining > 0 ? `${Math.round(summary.calories.remaining).toLocaleString('en-US')} kcal left` : 'Fill remaining macros'}
                       </span>
@@ -394,18 +416,18 @@ export default function HomePage() {
                   </button>
                 )}
 
-                <div className="macro-card-interactive bg-card border border-border rounded-2xl p-2.5 sm:p-4 flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+                <div className="macro-card-interactive bg-card border border-border rounded-xl p-3.5 sm:p-4 flex items-center justify-between gap-2 min-w-0">
                   <Link
                     href="/trends"
                     onClick={() => triggerHaptic(8)}
                     title={rolling7d.rolling7dSummary.loggedDays > 0 ? `7D avg ${Math.round(rolling7d.avgCalories).toLocaleString('en-US')} kcal — Open Trends` : 'Open Trends'}
-                    className="touch-target tactile-press flex items-center gap-2 sm:gap-3 min-w-0 flex-1"
+                    className="touch-target tactile-press flex items-center gap-3 min-w-0 flex-1"
                   >
-                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full liquid-pill-glass flex items-center justify-center text-foreground shrink-0">
-                      <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                    <span className="w-9 h-9 rounded-lg bg-[var(--macro-fiber)]/15 text-[var(--macro-fiber)] flex items-center justify-center shrink-0">
+                      <Scale className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-xs sm:text-sm font-bold text-foreground whitespace-nowrap">
+                      <span className="block text-xs sm:text-sm font-semibold text-foreground whitespace-nowrap tabular-nums">
                         {adaptive.latestTrendKg !== null
                           ? formatWeight(adaptive.latestTrendKg, weightUnit)
                           : adaptive.latestScaleKg !== null
@@ -422,15 +444,15 @@ export default function HomePage() {
                     onClick={() => { triggerHaptic(8); openSheet('weight'); }}
                     aria-label="Log weigh-in"
                     title="Log weigh-in"
-                    className="touch-target w-7 h-7 sm:w-9 sm:h-9 rounded-full liquid-pill-glass text-muted-foreground hover:text-foreground inline-flex items-center justify-center shrink-0"
+                    className="touch-target w-8 h-8 rounded-lg liquid-pill-glass text-muted-foreground hover:text-foreground inline-flex items-center justify-center shrink-0"
                   >
-                    <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+                    <Plus className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
               <section aria-labelledby="logged-entries-heading" className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-baseline gap-2">
                     <h2 id="logged-entries-heading" className="text-base font-bold tracking-tight text-foreground">Logged Entries</h2>
                     {sortedLogs.length > 0 && (
@@ -439,13 +461,13 @@ export default function HomePage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-2.5">
+                  <div className="flex items-center gap-2">
                     <DiaryViewToggle value={diaryViewMode} onChange={setDiaryViewMode} />
                     <button
                       type="button"
                       onClick={() => openSheet('search')}
                       aria-label="Add food"
-                      className="touch-target flex items-center gap-1 px-3 py-1 rounded-full liquid-pill-glass text-xs font-semibold text-foreground"
+                      className="touch-target flex items-center gap-1 h-8 px-2.5 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Add</span>
@@ -478,7 +500,7 @@ export default function HomePage() {
                       />
                     )}
                     emptyState={
-                      <div className="rounded-2xl bg-card border border-border/50 p-6 sm:p-8 text-center">
+                      <div className="rounded-xl bg-card border border-border p-6 sm:p-8 text-center">
                         <EmptyDiaryPlateIcon />
                         <p className="text-sm font-semibold text-foreground">No entries logged yet</p>
                         <p className="text-xs text-muted-foreground mt-1 max-w-[34ch] mx-auto">
@@ -487,7 +509,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => openSheet('search')}
-                          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-full liquid-pill-primary text-xs font-semibold"
+                          className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
                         >
                           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Log Food</span>
@@ -499,7 +521,7 @@ export default function HomePage() {
               </section>
             </div>
 
-            <div className="lg:col-span-5 lg:sticky lg:top-[max(1.5rem,env(safe-area-inset-top))]">
+            <div className="lg:col-span-5 lg:sticky lg:top-[4.5rem]">
               <MicronutrientPanel
                 micros={summary.micros}
                 weeklyMicros={weeklyMicroSummary.micros}

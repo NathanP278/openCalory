@@ -114,6 +114,17 @@ export default function TrendsPage() {
   );
   const weightLogs = useLiveQuery(() => db.weightLogs.toArray(), []);
   const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
+  const rangeTrainingDays = useLiveQuery(
+    () => db.trainingDays.where('date').between(queryStartDate, today, true, true).toArray(),
+    [queryStartDate, today]
+  );
+  const trainingDateSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const td of rangeTrainingDays ?? []) {
+      if (td.sessionCount > 0) set.add(td.date);
+    }
+    return set;
+  }, [rangeTrainingDays]);
 
   const activeGoals = userGoals ?? FALLBACK_GOALS;
   const weightUnit: 'kg' | 'lb' = resolveUnitSystem(activeGoals) === 'imperial' ? 'lb' : 'kg';
@@ -126,8 +137,8 @@ export default function TrendsPage() {
   );
   const proposal = useMemo(() => buildWeeklyCheckInProposal(activeGoals, adaptive, nowMs), [activeGoals, adaptive, nowMs]);
   const analytics = useMemo(
-    () => computeRangeAnalytics(safeFoodLogs, activeGoals, today, rangeDays, adaptive.latestTrendKg),
-    [safeFoodLogs, activeGoals, today, rangeDays, adaptive.latestTrendKg]
+    () => computeRangeAnalytics(safeFoodLogs, activeGoals, today, rangeDays, adaptive.latestTrendKg, trainingDateSet),
+    [safeFoodLogs, activeGoals, today, rangeDays, adaptive.latestTrendKg, trainingDateSet]
   );
   const visibleWeightPoints = useMemo(
     () => adaptive.weightSeries.filter((p) => p.date >= rangeStartDate && p.date <= today),
@@ -145,8 +156,8 @@ export default function TrendsPage() {
     [safeFoodLogs, weekStartDate, today]
   );
   const todaySummary = useMemo(
-    () => aggregateDailySummary(todayLogs, resolveGoalsForDate(activeGoals, today)),
-    [todayLogs, activeGoals, today]
+    () => aggregateDailySummary(todayLogs, resolveGoalsForDate(activeGoals, today, { isTrainingDay: trainingDateSet.has(today) })),
+    [todayLogs, activeGoals, today, trainingDateSet]
   );
   const weeklyMicroSummary = useMemo(() => computeRollingWeeklySummary(weeklyLogs, activeGoals), [weeklyLogs, activeGoals]);
 
@@ -164,7 +175,7 @@ export default function TrendsPage() {
 
   return (
     <AppShell>
-      <PageStagger className="flex flex-col gap-5 sm:gap-6 px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-8">
+      <PageStagger className="flex flex-col gap-5 sm:gap-6">
         <StaggerItem>
           <header className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
@@ -179,14 +190,14 @@ export default function TrendsPage() {
                 ariaLabel="Analytics time range"
                 value={rangeStr}
                 onChange={(next) => { triggerHaptic(6); setRangeStr(next); }}
-                className="bg-card border border-border/50 p-0.5"
-                buttonClassName="px-3 py-2 sm:py-1 text-xs"
+                className="bg-surface-sub border border-border p-0.5"
+                buttonClassName="px-3 py-1.5 sm:py-1 text-xs"
                 options={RANGE_OPTIONS}
               />
               <button
                 type="button"
                 onClick={() => openWeighIn(null)}
-                className="touch-target tactile-press inline-flex items-center gap-1 px-3.5 min-h-[44px] sm:min-h-[36px] py-2 sm:py-1.5 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 shrink-0"
+                className="touch-target inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg liquid-pill-primary text-xs font-semibold shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Weigh In</span>
@@ -196,7 +207,7 @@ export default function TrendsPage() {
           </header>
         </StaggerItem>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
           {proposal?.eligible && (
             <StaggerItem className="md:col-span-12">
               <WeeklyCheckInCard goals={activeGoals} proposal={proposal} unit={weightUnit} />
@@ -204,7 +215,7 @@ export default function TrendsPage() {
           )}
 
           <StaggerItem className="md:col-span-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="col-span-2 lg:col-span-1 macro-card-interactive bg-card border border-border/50 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+            <div className="col-span-2 lg:col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                   <span>Weekly Calorie Bank</span>
@@ -231,7 +242,7 @@ export default function TrendsPage() {
               </div>
             </div>
 
-            <div className="col-span-1 macro-card-interactive bg-card border border-border/50 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-1.5 min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">Daily Avg Intake</div>
               <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground whitespace-nowrap">
                 <AnimatedNumber value={analytics.avgCalories} format={formatInt} />{' '}
@@ -242,7 +253,7 @@ export default function TrendsPage() {
               </div>
             </div>
 
-            <div className="col-span-1 macro-card-interactive bg-card border border-border/50 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-1.5 min-w-0">
+            <div className="col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-1.5 min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground truncate">Density &amp; Protein</div>
               <div className="text-lg sm:text-xl font-bold tabular-nums text-foreground whitespace-nowrap">
                 {analytics.proteinPerKg !== null ? analytics.proteinPerKg.toFixed(2) : '—'}{' '}
@@ -253,12 +264,12 @@ export default function TrendsPage() {
               </div>
             </div>
 
-            <div className="col-span-2 lg:col-span-1 macro-card-interactive bg-card border border-border/50 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 min-w-0">
+            <div className="col-span-2 lg:col-span-1 bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-2.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Macro Split</span>
                 <span className="lg:hidden text-[11px] text-muted-foreground tabular-nums">Daily avg ({rangeDays}D)</span>
               </div>
-              <div aria-hidden="true" className="w-full h-2 rounded-full bg-surface-sub overflow-hidden flex gap-0.5">
+              <div aria-hidden="true" className="w-full h-2 rounded-full bg-[var(--surface-track)] overflow-hidden flex gap-0.5">
                 {macroSplitCols.map((m) =>
                   m.pct > 0 ? <div key={m.code} className={`h-full ${m.round}`} style={{ width: `${m.pct}%`, backgroundColor: m.color }} /> : null
                 )}
@@ -277,10 +288,10 @@ export default function TrendsPage() {
           </StaggerItem>
 
           <ScrollReveal className="md:col-span-7 self-stretch flex">
-            <section className="w-full flex flex-col bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
+            <section className="w-full flex flex-col bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
                     <Scale className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -305,10 +316,10 @@ export default function TrendsPage() {
           </ScrollReveal>
 
           <ScrollReveal delay={0.08} className="md:col-span-5 self-stretch flex">
-            <section className="w-full flex flex-col bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
+            <section className="w-full flex flex-col bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
                     <Activity className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -333,10 +344,10 @@ export default function TrendsPage() {
           </ScrollReveal>
 
           <ScrollReveal className="md:col-span-12">
-            <section className="bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3">
+            <section className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--macro-carbs)]/15 flex items-center justify-center text-[var(--macro-carbs)] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--macro-carbs)]/15 flex items-center justify-center text-[var(--macro-carbs)] shrink-0">
                     <BarChart3 className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">

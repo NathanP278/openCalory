@@ -10,6 +10,7 @@ import { AiHealthStatusCard } from "@/components/settings/ai-health-status-card"
 import { CentralDbStatusCard } from "@/components/settings/central-db-status-card";
 import { FoodCatalogCard } from "@/components/settings/food-catalog-card";
 import { AppleHealthShortcutCard } from "@/components/settings/apple-health-shortcut-card";
+import { SuiteBridgePanel } from "@/components/settings/suite-bridge-panel";
 import { LocalOnlyCard } from "@/components/settings/local-only-card";
 import { useLocalOnlyConfig } from "@/lib/config/local-only";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -37,35 +38,33 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
-      <PageStagger className="flex flex-col gap-4 sm:gap-5 px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-8">
-        {/* Compact Header matching Dashboard Obsidian Aesthetic */}
+      <PageStagger className="flex flex-col gap-5 sm:gap-6">
         <StaggerItem>
-        <header className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href="/"
-              onClick={handleBack}
-              aria-label="Back to previous page"
-              className="touch-target lg:hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full liquid-pill-glass text-xs font-semibold text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Back</span>
-            </Link>
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Settings &amp; Preferences
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              {isLocalOnly
-                ? "Targets, appearance, Local-Only mode & local database backups"
-                : "Targets, appearance, AI vision health & local database backups"}
-            </p>
-          </div>
-        </header>
+          <header className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/"
+                onClick={handleBack}
+                aria-label="Back to previous page"
+                className="touch-target lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back</span>
+              </Link>
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Settings &amp; Preferences
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                {isLocalOnly
+                  ? "Targets, appearance, openSuite handoff & local database backups"
+                  : "Targets, appearance, openSuite sync, AI vision & database backups"}
+              </p>
+            </div>
+          </header>
         </StaggerItem>
 
-        {/* Mobile & Tablet Segmented Section Switcher (eliminates 3.7x VH vertical scroll) */}
         <StaggerItem className="lg:hidden">
           <SegmentedControl<SettingsSectionTab>
             role="tablist"
@@ -75,19 +74,17 @@ export default function SettingsPage() {
               triggerHaptic(6);
               setActiveTab(next);
             }}
-            className="w-full bg-card border border-border/50 p-1"
+            className="w-full bg-surface-sub border border-border p-1"
             buttonClassName="flex-1 text-xs py-2"
             options={[
               { value: "targets", label: "Targets" },
-              { value: "integrations", label: isLocalOnly ? "Local Mode" : "Sync & AI" },
+              { value: "integrations", label: isLocalOnly ? "Local & Suite" : "Sync & Suite" },
               { value: "data", label: "Data & Theme" },
             ]}
           />
         </StaggerItem>
 
-        {/* Responsive 12-Column Obsidian Bento Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-start">
-          {/* Left Column: Goals & TDEE Calculator */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           <StaggerItem
             className={`lg:col-span-7 space-y-4 sm:space-y-5 ${
               activeTab === "targets" ? "block" : "hidden lg:block"
@@ -95,11 +92,10 @@ export default function SettingsPage() {
           >
             <GoalsCalculatorForm />
 
-            {/* Compact Principles Footer Disclosure (replaces two heavy manifesto cards) */}
-            <div className="rounded-2xl bg-surface-sub/45 border border-border/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-xs text-muted-foreground">
+            <div className="rounded-xl bg-surface-sub border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-xs text-muted-foreground">
               <div className="flex items-start gap-2 flex-1 min-w-0">
                 <ShieldCheck
-                  className="w-4 h-4 text-foreground/80 shrink-0 mt-0.5"
+                  className="w-4 h-4 text-[var(--macro-carbs)] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <span>
@@ -109,9 +105,9 @@ export default function SettingsPage() {
                   Surplus intake stays neutral scientific telemetry—never red alerts.
                 </span>
               </div>
-              <div className="flex items-start gap-2 flex-1 min-w-0 sm:border-l sm:border-border/50 sm:pl-3">
+              <div className="flex items-start gap-2 flex-1 min-w-0 sm:border-l sm:border-border sm:pl-3">
                 <Database
-                  className="w-4 h-4 text-foreground/80 shrink-0 mt-0.5"
+                  className="w-4 h-4 text-[var(--macro-calories)] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <span>
@@ -124,25 +120,23 @@ export default function SettingsPage() {
             </div>
           </StaggerItem>
 
-          {/* Right Column: Appearance, Sync, AI Vision & Backup */}
           <ScrollReveal
-            className={`lg:col-span-5 lg:sticky lg:top-[max(1.5rem,env(safe-area-inset-top))] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5 items-start ${
+            className={`lg:col-span-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5 items-start ${
               activeTab === "targets" ? "hidden lg:grid" : "grid"
             }`}
           >
-            {/* Theme Section */}
             <section
-              className={`bg-card border border-border/50 rounded-2xl p-4 sm:p-5 space-y-3 md:col-span-2 lg:col-span-1 ${
+              className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3 md:col-span-2 lg:col-span-1 ${
                 activeTab === "data" ? "block" : "hidden lg:block"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-full liquid-pill-glass flex items-center justify-center text-foreground shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 text-[var(--macro-calories)] flex items-center justify-center shrink-0">
                     <Moon className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-base font-bold text-foreground tracking-tight">
+                    <h2 className="text-sm font-semibold text-foreground tracking-tight">
                       Theme &amp; Appearance
                     </h2>
                     <p className="text-xs text-muted-foreground">
@@ -153,6 +147,15 @@ export default function SettingsPage() {
                 <ThemeSwitcher />
               </div>
             </section>
+
+            {/* openSuite Link (openLyft) — promoted into primary viewport */}
+            <div
+              className={`md:col-span-2 lg:col-span-1 ${
+                activeTab === "integrations" ? "block" : "hidden lg:block"
+              }`}
+            >
+              <SuiteBridgePanel />
+            </div>
 
             {/* Local-Only Mode & Online Food Search Toggle */}
             <div
