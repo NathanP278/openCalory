@@ -42,10 +42,10 @@ Most nutrition trackers lock barcode scanning, custom macro targets, adaptive TD
 
 <img src="docs/images/trends-desktop.png" alt="openCalory Trends with Weekly Check-In, Weight EMA, and Observed TDEE" width="100%" />
 
-### Food Log & openSuite Training-Day Context
-*Chronological Timeline or grouped Meal Slots (`Breakfast`, `Lunch`, `Dinner`, `Snack`), multi-select bulk actions, Copy Yesterday / Copy From Date, and live `openLyft` training-day badges.*
+### Food Log & Daily Macro Breakdown
+*Chronological Timeline or grouped Meal Slots (`Breakfast`, `Lunch`, `Dinner`, `Snack`), multi-select bulk actions, Copy Yesterday / Copy From Date, and live daily macro progress.*
 
-<img src="docs/images/log-desktop.png" alt="openCalory Food Log with openSuite Training-Day badge and daily macro breakdown" width="100%" />
+<img src="docs/images/log-desktop.png" alt="openCalory Food Log with daily macro breakdown and meal timeline" width="100%" />
 
 ### Daylight Light Mode Parity & Recipes Library
 
@@ -199,7 +199,7 @@ All environment variables are **optional**. Copy [`.env.example`](.env.example) 
 
 openCalory stays focused on nutrition, micronutrients, and adaptive TDEE, while strength, hypertrophy, and muscle recovery live in its sibling open-source PWA, [**openLyft**](https://github.com/NathanP278/openLyft). They integrate seamlessly across three optional tiers:
 
-1. **Tier 1 — Shared Turso Database *(Recommended)*:** Point both apps at the same `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`. openCalory automatically advertises `opensuite_weight_source_openlyft = '1'` in `server_metadata`, syncs `weight_logs` bidirectionally, and reads `training_days` to show Diary training badges and power opt-in Training-Day macro cycling.
+1. **Tier 1 — Shared Turso Database *(Recommended)*:** Point both apps at the same `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`. openCalory automatically advertises `opensuite_weight_source_openlyft = '1'` in `server_metadata`, syncs `weight_logs` bidirectionally, and reads `training_days` to power opt-in Training-Day macro cycling.
 2. **Tier 2 — SSRF-Guarded REST Bridge:** Connect separate databases by setting `OPENSUITE_BRIDGE_KEY` (or `SHORTCUT_API_KEY`) in openCalory and pointing `openLyft`'s `OPENCALORY_URL` + `OPENCALORY_BRIDGE_KEY` at `POST /api/suite/bridge`.
 3. **Tier 3 — Offline Handoff:** Zero-server JSON/CSV weight import/export in **Settings → openSuite Link (openLyft)** plus confirmation-gated deep-link weight handoff (`/?suiteImport=weight&kg=...&date=...`).
 
