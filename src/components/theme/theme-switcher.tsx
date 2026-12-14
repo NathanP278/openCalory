@@ -19,8 +19,8 @@ export function ThemeSwitcher() {
         triggerHaptic(6);
         setTheme(next);
       }}
-      className="bg-surface-sub p-1 border border-border w-full sm:w-auto"
-      buttonClassName="flex-1 sm:flex-initial px-3 py-1.5 text-xs"
+      className="bg-surface-sub p-1 border border-border w-full flex"
+      buttonClassName="flex-1 px-3 py-1.5 text-xs"
       options={[
         { value: "dark", label: "Dark", icon: Moon },
         { value: "light", label: "Light", icon: Sun },

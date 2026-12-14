@@ -164,14 +164,14 @@ export function AppleHealthShortcutCard() {
   ].join('\n\n');
 
   return (
-    <section aria-label="Apple Health iOS Shortcut" className="bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-3.5">
+    <section aria-label="Apple Health iOS Shortcut" className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-xl bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-[var(--macro-fiber)]/15 flex items-center justify-center text-[var(--macro-fiber)] shrink-0">
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-foreground tracking-tight">Apple Health iOS Shortcut</h2>
+            <h2 className="text-sm font-semibold text-foreground tracking-tight">Apple Health iOS Shortcut</h2>
             <p className="text-xs text-muted-foreground">Two-way weigh-in sync with Apple Health via iOS Shortcuts</p>
           </div>
         </div>
@@ -181,14 +181,14 @@ export function AppleHealthShortcutCard() {
           onClick={() => void checkShortcutStatus()}
           disabled={isChecking}
           aria-label="Refresh shortcut API status"
-          className="touch-target tactile-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-sub text-foreground hover:bg-surface-elevated disabled:opacity-50 shrink-0"
+          className="touch-target inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold liquid-pill-glass text-foreground disabled:opacity-50 shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{isChecking ? 'Checking...' : 'Check Status'}</span>
         </button>
       </div>
 
-      <details className="group rounded-xl bg-surface-sub/60 border border-border/50 p-3 space-y-3 text-xs">
+      <details className="group rounded-lg bg-surface-sub border border-border p-3 space-y-3 text-xs">
         <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-semibold text-foreground">Setup Guide &amp; Endpoint Details</span>

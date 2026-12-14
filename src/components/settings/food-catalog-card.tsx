@@ -63,18 +63,18 @@ export function FoodCatalogCard({ className }: { className?: string }) {
   const remainingErrors = (feedback?.errors.length ?? 0) - visibleErrors.length;
 
   return (
-    <section className={`bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-3.5 ${className || ''}`}>
+    <section className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-3.5 ${className || ''}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-foreground tracking-tight">Food Database Catalog</h2>
+          <h2 className="text-sm font-semibold text-foreground tracking-tight">Food Database Catalog</h2>
           <p className="text-xs text-muted-foreground">Offline SQLite FTS5 catalog, CSV/JSON food importer &amp; licenses</p>
         </div>
       </div>
 
-      <div className="bg-surface-sub rounded-xl p-3 space-y-2 text-xs">
+      <div className="bg-surface-sub border border-border rounded-lg p-3 space-y-2 text-xs">
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground">Offline Status:</span>
           {catalogState.status === 'ready' && (
@@ -116,7 +116,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
           <button
             type="button"
             onClick={() => retryClientCatalog()}
-            className="touch-target tactile-press w-full bg-card hover:bg-surface-elevated border border-border/50 text-foreground font-semibold px-3 py-1.5 rounded-full text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+            className="touch-target w-full liquid-pill-glass text-foreground font-semibold h-8 px-3 rounded-lg text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
             <span>Retry Offline Sync</span>
@@ -124,7 +124,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
         )}
       </div>
 
-      <div className="bg-surface-sub rounded-xl p-3 space-y-2.5">
+      <div className="bg-surface-sub border border-border rounded-lg p-3 space-y-2.5">
         <div className="space-y-0.5">
           <div className="text-xs font-semibold text-foreground">Import Custom Foods (CSV / JSON)</div>
           <div className="text-[11px] text-muted-foreground leading-relaxed">
@@ -147,7 +147,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isImporting}
-          className="touch-target tactile-press w-full bg-card hover:bg-surface-elevated border border-border/50 text-foreground font-semibold px-3.5 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="touch-target w-full liquid-pill-glass text-foreground font-semibold h-9 px-3.5 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
           <span>{isImporting ? 'Importing...' : 'Import CSV / JSON Food Table'}</span>
@@ -189,7 +189,7 @@ export function FoodCatalogCard({ className }: { className?: string }) {
         )}
       </div>
 
-      <div className="rounded-xl bg-surface-sub/60 border border-border/50 p-3 space-y-1.5 text-[11px] text-muted-foreground leading-relaxed">
+      <div className="rounded-lg bg-surface-sub border border-border p-3 space-y-1.5 text-[11px] text-muted-foreground leading-relaxed">
         <div className="flex items-center gap-1.5 font-semibold text-foreground">
           <BookOpen className="w-3.5 h-3.5 text-[var(--macro-carbs)] shrink-0" aria-hidden="true" />
           <span>Data Sources &amp; Licenses (ODbL-1.0)</span>

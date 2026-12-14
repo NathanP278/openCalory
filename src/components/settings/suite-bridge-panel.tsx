@@ -120,7 +120,7 @@ export function SuiteBridgePanel() {
     <section
       aria-labelledby="opensuite-link-heading"
       data-testid="suite-bridge-panel"
-      className="bg-card border border-border rounded-xl p-5 space-y-4"
+      className="bg-card border border-border rounded-xl p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export function SuiteBridgePanel() {
             </span>
           </div>
           <p className="text-muted-foreground">
-            Detected shared openLyft tables in your Turso/SQLite database. Weigh-ins and training-day badges sync automatically.
+            Detected shared openLyft tables in your Turso/SQLite database. Weigh-ins and training-day context sync automatically.
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
             <span className="font-medium text-foreground">
@@ -198,18 +198,18 @@ export function SuiteBridgePanel() {
         <div className="text-xs font-medium text-muted-foreground">
           Offline &amp; Manual Weight Handoff
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             type="button"
             onClick={handleExportWeights}
-            className="touch-target inline-flex items-center gap-1.5 rounded-lg liquid-pill-glass h-9 px-3 text-xs font-medium text-foreground"
+            className="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg liquid-pill-glass h-9 px-3 text-xs font-medium text-foreground"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Export Weight Handoff JSON</span>
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">Export Weights JSON</span>
           </button>
-          <label className="touch-target inline-flex items-center gap-1.5 rounded-lg liquid-pill-glass h-9 px-3 text-xs font-medium text-foreground cursor-pointer">
-            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Import openLyft Weights</span>
+          <label className="touch-target inline-flex items-center justify-center gap-1.5 rounded-lg liquid-pill-glass h-9 px-3 text-xs font-medium text-foreground cursor-pointer">
+            <Upload className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">Import Weights</span>
             <input
               type="file"
               accept=".json,.csv"

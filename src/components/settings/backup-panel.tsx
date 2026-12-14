@@ -182,18 +182,18 @@ export function BackupPanel({ className }: { className?: string }) {
   };
 
   return (
-    <section className={`bg-card border border-border/50 rounded-xl p-4 sm:p-5 space-y-4 ${className || ""}`}>
+    <section className={`bg-card border border-border rounded-xl p-4 sm:p-5 space-y-4 ${className || ""}`}>
       <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 flex items-center justify-center text-[var(--macro-calories)] shrink-0">
           <Database className="w-4 h-4" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-foreground tracking-tight">Data Backup &amp; Restore</h2>
+          <h2 className="text-sm font-semibold text-foreground tracking-tight">Data Backup &amp; Restore</h2>
           <p className="text-xs text-muted-foreground">Versioned JSON backup, CSV exports &amp; atomic import</p>
         </div>
       </div>
 
-      <div className="bg-surface-sub rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-surface-sub border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="text-xs font-semibold text-foreground">Export Backup</div>
           <div className="text-[11px] text-muted-foreground">
@@ -204,14 +204,14 @@ export function BackupPanel({ className }: { className?: string }) {
           type="button"
           onClick={handleExport}
           disabled={isExporting || exportingCsvKind !== null}
-          className="touch-target tactile-press w-full sm:w-auto justify-center bg-foreground text-background hover:opacity-90 font-semibold px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+          className="touch-target w-full sm:w-auto justify-center liquid-pill-primary font-semibold h-9 px-3.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
         >
           <Download className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{isExporting ? "Exporting..." : "Export Backup"}</span>
         </button>
       </div>
 
-      <div className="bg-surface-sub rounded-xl p-3 space-y-2.5">
+      <div className="bg-surface-sub border border-border rounded-lg p-3 space-y-2.5">
         <div className="space-y-0.5">
           <div className="text-xs font-semibold text-foreground">Export CSV</div>
           <div className="text-[11px] text-muted-foreground">
@@ -225,7 +225,7 @@ export function BackupPanel({ className }: { className?: string }) {
               type="button"
               onClick={() => void handleCsvExport(option)}
               disabled={isExporting || exportingCsvKind !== null}
-              className="touch-target tactile-press w-full bg-card hover:bg-surface-elevated border border-border/50 text-foreground font-semibold px-3 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="touch-target w-full liquid-pill-glass text-foreground font-semibold h-9 px-3 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
               <span className="truncate">{exportingCsvKind === option.kind ? "Exporting..." : option.label}</span>
@@ -234,7 +234,7 @@ export function BackupPanel({ className }: { className?: string }) {
         </div>
       </div>
 
-      <div className="bg-surface-sub rounded-xl p-3 space-y-3">
+      <div className="bg-surface-sub border border-border rounded-lg p-3 space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="space-y-0.5">
             <div className="text-xs font-semibold text-foreground">Import Backup</div>
@@ -272,7 +272,7 @@ export function BackupPanel({ className }: { className?: string }) {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isImporting}
-          className="macro-spring active:scale-95 w-full bg-card hover:bg-surface-elevated text-foreground font-semibold px-3.5 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="touch-target w-full liquid-pill-glass text-foreground font-semibold h-9 px-3.5 rounded-lg text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
           <span>{isImporting ? "Importing..." : `Select JSON File to ${importMode === "replace" ? "Replace" : "Merge"}`}</span>
@@ -306,7 +306,7 @@ export function BackupPanel({ className }: { className?: string }) {
                   <p className="text-[11px] text-muted-foreground truncate max-w-[240px]">{pendingReplaceFile.name}</p>
                 </div>
               </div>
-              <button type="button" onClick={handleCancelReplace} aria-label="Cancel replace import" className="touch-target tactile-press p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-surface-sub">
+              <button type="button" onClick={handleCancelReplace} aria-label="Cancel replace import" className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated">
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -314,7 +314,7 @@ export function BackupPanel({ className }: { className?: string }) {
               This will permanently wipe your current local records before restoring from the selected backup file.
             </p>
             {localRecordCounts && (
-              <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-surface-sub border border-border/50 text-xs tabular-nums">
+              <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-surface-sub border border-border text-xs tabular-nums">
                 {([
                   ["Food logs", localRecordCounts.foodLogs],
                   ["Weigh-ins", localRecordCounts.weightLogs],
@@ -329,7 +329,7 @@ export function BackupPanel({ className }: { className?: string }) {
               </div>
             )}
             <div className="flex items-center justify-end gap-2 pt-1">
-              <button type="button" onClick={handleCancelReplace} className="touch-target tactile-press px-4 py-2 rounded-full bg-surface-sub border border-border text-xs font-semibold text-foreground hover:bg-surface-elevated">
+              <button type="button" onClick={handleCancelReplace} className="touch-target h-9 px-4 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground">
                 Cancel
               </button>
               <button
@@ -339,7 +339,7 @@ export function BackupPanel({ className }: { className?: string }) {
                   setPendingReplaceFile(null);
                   if (file) void executeImportFile(file, "replace");
                 }}
-                className="touch-target tactile-press px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90"
+                className="touch-target h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
               >
                 Replace All Data
               </button>

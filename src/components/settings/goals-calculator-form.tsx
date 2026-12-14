@@ -467,14 +467,14 @@ export function GoalsCalculatorForm() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => {
               triggerHaptic(8);
               openOnboarding();
             }}
-            className="touch-target inline-flex items-center gap-1.5 h-8 px-3 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground"
+            className="touch-target inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-[var(--macro-calories)]" aria-hidden="true" />
             <span>Redo Guided Setup</span>
@@ -483,7 +483,7 @@ export function GoalsCalculatorForm() {
           <div
             role="tablist"
             aria-label="Target calculation mode"
-            className="inline-flex items-center p-0.5 rounded-lg bg-surface-sub border border-border"
+            className="inline-flex flex-1 sm:flex-initial items-center p-0.5 rounded-lg bg-surface-sub border border-border"
           >
             {([['calculator', 'Calculator'], ['custom', 'Custom Targets']] as const).map(([mode, label]) => (
               <button
@@ -492,7 +492,7 @@ export function GoalsCalculatorForm() {
                 role="tab"
                 aria-selected={targetMode === mode}
                 onClick={() => handleModeSwitch(mode)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                className={`flex-1 sm:flex-initial px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
                   targetMode === mode
                     ? 'segmented-pill-active'
                     : 'text-muted-foreground hover:text-foreground'
@@ -536,9 +536,9 @@ export function GoalsCalculatorForm() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-border">
           {SUMMARY_MACRO_CARDS.map(({ key, label, colorCls, Icon }) => (
-            <div key={key} className="px-3 py-2.5 text-center">
+            <div key={key} className="bg-surface-sub px-3 py-2.5 text-center">
               <div className={`flex items-center justify-center gap-1 text-[11px] ${colorCls} font-semibold`}>
                 <Icon className="w-3 h-3" aria-hidden={true} />
                 <span>{label}</span>
@@ -550,9 +550,9 @@ export function GoalsCalculatorForm() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-surface-sub border border-border rounded-lg p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 bg-surface-sub border border-border rounded-lg p-3.5">
           <div className="sm:col-span-8 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="goals-rate-delta" className="text-xs font-medium text-muted-foreground">
                 Goal Rate (kcal/day)
               </label>
@@ -593,7 +593,7 @@ export function GoalsCalculatorForm() {
             </div>
           </div>
 
-          <div className="sm:col-span-4 space-y-2">
+          <div className="sm:col-span-4 space-y-2 pt-3 border-t border-border sm:pt-0 sm:border-t-0 sm:border-l sm:pl-3.5">
             <span className="block text-xs font-medium text-muted-foreground">Unit System</span>
             <SegmentedControl
               role="group"

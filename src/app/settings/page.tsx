@@ -87,12 +87,26 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           <StaggerItem
             className={`lg:col-span-7 space-y-4 sm:space-y-5 ${
-              activeTab === "targets" ? "block" : "hidden lg:block"
+              activeTab === "integrations" ? "hidden lg:block" : "block"
             }`}
           >
-            <GoalsCalculatorForm />
+            <div className={activeTab === "targets" ? "block" : "hidden lg:block"}>
+              <GoalsCalculatorForm />
+            </div>
 
-            <div className="rounded-xl bg-surface-sub border border-border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3 text-xs text-muted-foreground">
+            <div className={activeTab === "data" ? "block" : "hidden lg:block"}>
+              <BackupPanel />
+            </div>
+
+            <div className={activeTab === "data" ? "block" : "hidden lg:block"}>
+              <FoodCatalogCard />
+            </div>
+
+            <div
+              className={`rounded-xl bg-surface-sub border border-border px-4 py-3 flex-col sm:flex-row sm:items-center gap-3 text-xs text-muted-foreground ${
+                activeTab === "targets" ? "flex" : "hidden lg:flex"
+              }`}
+            >
               <div className="flex items-start gap-2 flex-1 min-w-0">
                 <ShieldCheck
                   className="w-4 h-4 text-[var(--macro-carbs)] shrink-0 mt-0.5"
@@ -130,22 +144,20 @@ export default function SettingsPage() {
                 activeTab === "data" ? "block" : "hidden lg:block"
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 text-[var(--macro-calories)] flex items-center justify-center shrink-0">
-                    <Moon className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-foreground tracking-tight">
-                      Theme &amp; Appearance
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Dark, light, or match system
-                    </p>
-                  </div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[var(--macro-calories)]/15 text-[var(--macro-calories)] flex items-center justify-center shrink-0">
+                  <Moon className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <ThemeSwitcher />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-foreground tracking-tight">
+                    Theme &amp; Appearance
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Dark, light, or match system
+                  </p>
+                </div>
               </div>
+              <ThemeSwitcher />
             </section>
 
             {/* openSuite Link (openLyft) — promoted into primary viewport */}
@@ -190,24 +202,6 @@ export default function SettingsPage() {
                 <AppleHealthShortcutCard />
               </div>
             )}
-
-            {/* Food Database Catalog, Importer & ODbL Attribution */}
-            <div
-              className={`md:col-span-2 lg:col-span-1 ${
-                activeTab === "data" ? "block" : "hidden lg:block"
-              }`}
-            >
-              <FoodCatalogCard />
-            </div>
-
-            {/* Data Backup & Restore */}
-            <div
-              className={`md:col-span-2 lg:col-span-1 ${
-                activeTab === "data" ? "block" : "hidden lg:block"
-              }`}
-            >
-              <BackupPanel />
-            </div>
           </ScrollReveal>
         </div>
       </PageStagger>
