@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
-use std::collections::HashSet;
 
 use unicode_normalization::UnicodeNormalization;
 
@@ -51,6 +50,36 @@ pub extern "C" fn rank_candidates_bin(in_len: u32) -> u32 {
     STATE.with(|cell| rank_candidates_inner(&mut cell.borrow_mut(), in_len as usize).unwrap_or(u32::MAX))
 }
 
+#[inline]
+fn cmp_scored_items_js(a: &ScoredItem, b: &ScoredItem) -> Ordering {
+    if b.score != a.score {
+        return js_sort_diff(b.score - a.score);
+    }
+    if a.accuracy_tier != b.accuracy_tier {
+        return js_sort_diff(a.accuracy_tier - b.accuracy_tier);
+    }
+    if b.search_rank != a.search_rank {
+        return js_sort_diff(b.search_rank - a.search_rank);
+    }
+    a.name_utf16_len.cmp(&b.name_utf16_len)
+}
+
+#[inline]
+fn cmp_scored_items_total(a: &ScoredItem, b: &ScoredItem) -> Ordering {
+    if b.score != a.score {
+        return if b.score < a.score { Ordering::Less } else { Ordering::Greater };
+    }
+    if a.accuracy_tier != b.accuracy_tier {
+        return if a.accuracy_tier < b.accuracy_tier { Ordering::Less } else { Ordering::Greater };
+    }
+    if b.search_rank != a.search_rank {
+        return if b.search_rank < a.search_rank { Ordering::Less } else { Ordering::Greater };
+    }
+    a.name_utf16_len
+        .cmp(&b.name_utf16_len)
+        .then_with(|| a.index.cmp(&b.index))
+}
+
 fn rank_candidates_inner(st: &mut WasmState, total: usize) -> Option<u32> {
     let WasmState { in_buf, out_buf, scratch, scored } = st;
     out_buf.clear();
@@ -75,29 +104,32 @@ fn rank_candidates_inner(st: &mut WasmState, total: usize) -> Option<u32> {
 
     let q = QueryPrecomp::new(&query_tokens, region_opt);
     scored.reserve(cand_count);
+    let mut has_nan = false;
     for i in 0..cand_count {
         let (bm25, accuracy_tier, search_rank) = (reader.read_f64()?, reader.read_f64()?, reader.read_f64()?);
         let (name, brand, aliases, region) = (reader.read_str()?, reader.read_str()?, reader.read_str()?, reader.read_str()?);
         let score = score_candidate_fields(bm25, name, brand, aliases, region, accuracy_tier, search_rank, &q, scratch);
+        if score.is_nan() || accuracy_tier.is_nan() || search_rank.is_nan() {
+            has_nan = true;
+        }
         scored.push(ScoredItem { index: i as u32, score, accuracy_tier, search_rank, name_utf16_len: utf16_len(name) });
     }
 
-    scored.sort_by(|a, b| {
-        if b.score != a.score {
-            return js_sort_diff(b.score - a.score);
-        }
-        if a.accuracy_tier != b.accuracy_tier {
-            return js_sort_diff(a.accuracy_tier - b.accuracy_tier);
-        }
-        if b.search_rank != a.search_rank {
-            return js_sort_diff(b.search_rank - a.search_rank);
-        }
-        a.name_utf16_len.cmp(&b.name_utf16_len)
-    });
-
     let take = scored.len().min(limit);
+    if has_nan {
+        scored.sort_by(cmp_scored_items_js);
+        scored.truncate(take);
+    } else {
+        // O(N + K log K) partial selection with deterministic index tie-break guarantees exact JS stable sort parity.
+        if take < scored.len() {
+            scored.select_nth_unstable_by(take - 1, cmp_scored_items_total);
+            scored.truncate(take);
+        }
+        scored.sort_unstable_by(cmp_scored_items_total);
+    }
+
     out_buf.reserve(take);
-    out_buf.extend(scored.iter().take(take).map(|item| item.index));
+    out_buf.extend(scored.iter().map(|item| item.index));
     Some(take as u32)
 }
 
@@ -175,41 +207,62 @@ fn normalize_for_scoring(text: &str, out: &mut String, mut ranges: Option<&mut V
         return;
     }
 
+    if text.is_ascii() {
+        let bytes = text.as_bytes();
+        let len = bytes.len();
+        let mut i = 0;
+        // SAFETY: We only push ASCII lowercase alphanumerics (0x30..=0x39, 0x61..=0x7A) and ASCII space (0x20).
+        let out_vec = unsafe { out.as_mut_vec() };
+        out_vec.reserve(len);
+        while i < len {
+            let b = bytes[i];
+            if b.is_ascii_alphanumeric() {
+                if !out_vec.is_empty() {
+                    out_vec.push(b' ');
+                }
+                let tok_start = out_vec.len();
+                out_vec.push(b.to_ascii_lowercase());
+                i += 1;
+                while i < len {
+                    let nb = bytes[i];
+                    if nb.is_ascii_alphanumeric() {
+                        out_vec.push(nb.to_ascii_lowercase());
+                        i += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if let Some(ref mut r) = ranges {
+                    r.push((tok_start, out_vec.len()));
+                }
+            } else {
+                i += 1;
+            }
+        }
+        return;
+    }
+
     let mut need_space = false;
     let mut tok_start: Option<usize> = None;
-    let mut push_alnum = |ch: char, need_space: &mut bool| {
-        if *need_space && !out.is_empty() {
-            if let (Some(s), Some(ref mut r)) = (tok_start, ranges.as_mut()) {
-                r.push((s, out.len()));
-            }
-            out.push(' ');
-            tok_start = Some(out.len());
-        } else if tok_start.is_none() {
-            tok_start = Some(out.len());
+    for ch in text.nfkd() {
+        if ('\u{0300}'..='\u{036f}').contains(&ch) {
+            continue;
         }
-        *need_space = false;
-        out.push(ch);
-    };
-
-    if text.is_ascii() {
-        for &b in text.as_bytes() {
-            if b.is_ascii_alphanumeric() {
-                push_alnum(b.to_ascii_lowercase() as char, &mut need_space);
+        for lc in ch.to_lowercase() {
+            if lc.is_alphabetic() || lc.is_numeric() {
+                if need_space && !out.is_empty() {
+                    if let (Some(s), Some(ref mut r)) = (tok_start, ranges.as_mut()) {
+                        r.push((s, out.len()));
+                    }
+                    out.push(' ');
+                    tok_start = Some(out.len());
+                } else if tok_start.is_none() {
+                    tok_start = Some(out.len());
+                }
+                need_space = false;
+                out.push(lc);
             } else {
                 need_space = true;
-            }
-        }
-    } else {
-        for ch in text.nfkd() {
-            if ('\u{0300}'..='\u{036f}').contains(&ch) {
-                continue;
-            }
-            for lc in ch.to_lowercase() {
-                if lc.is_alphabetic() || lc.is_numeric() {
-                    push_alnum(lc, &mut need_space);
-                } else {
-                    need_space = true;
-                }
             }
         }
     }
@@ -237,34 +290,56 @@ impl DlScratch {
         }
     }
 
-    /// Optimal String Alignment distance with mathematically exact early exit when distance > 2.
+    /// Banded Optimal String Alignment distance (k = 2) with prefix/suffix trimming and early exit.
     fn distance_bounded2_slice<T: Copy + Eq>(
         prev2: &mut Vec<usize>,
         prev1: &mut Vec<usize>,
         curr: &mut Vec<usize>,
-        a: &[T],
-        b: &[T],
+        a_full: &[T],
+        b_full: &[T],
     ) -> usize {
-        let (la, lb) = (a.len(), b.len());
-        if la == 0 { return lb; }
-        if lb == 0 { return la; }
+        let (mut end_a, mut end_b) = (a_full.len(), b_full.len());
+        if end_a == 0 { return end_b.min(3); }
+        if end_b == 0 { return end_a.min(3); }
+        if end_a.abs_diff(end_b) > 2 { return 3; }
 
-        let cols = lb + 1;
+        let mut start = 0;
+        while start < end_a && start < end_b && a_full[start] == b_full[start] {
+            start += 1;
+        }
+        while end_a > start && end_b > start && a_full[end_a - 1] == b_full[end_b - 1] {
+            end_a -= 1;
+            end_b -= 1;
+        }
+        let a = &a_full[start..end_a];
+        let b = &b_full[start..end_b];
+        let (la, lb) = (a.len(), b.len());
+        if la == 0 { return lb.min(3); }
+        if lb == 0 { return la.min(3); }
+
+        let cols = lb + 2;
         if prev2.len() < cols {
             prev2.resize(cols, 0);
             prev1.resize(cols, 0);
             curr.resize(cols, 0);
         }
-        for j in 0..=lb {
-            prev1[j] = j;
+        let init_end = lb.min(3);
+        for (j, slot) in prev1.iter_mut().enumerate().take(init_end + 1) {
+            *slot = j;
         }
         let mut prev1_min = 0usize;
 
         for i in 1..=la {
-            curr[0] = i;
-            let mut curr_min = i;
+            let j_start = if i > 2 { i - 2 } else { 1 };
+            let j_end = (i + 2).min(lb);
+            if j_start == 1 {
+                curr[0] = i;
+            } else {
+                curr[j_start - 1] = 3;
+            }
+            let mut curr_min = 3usize;
             let ai = a[i - 1];
-            for j in 1..=lb {
+            for j in j_start..=j_end {
                 let bj = b[j - 1];
                 let mut val = (prev1[j] + 1).min(curr[j - 1] + 1).min(prev1[j - 1] + usize::from(ai != bj));
                 if i > 1 && j > 1 && ai == b[j - 2] && a[i - 2] == bj {
@@ -275,6 +350,9 @@ impl DlScratch {
                     curr_min = val;
                 }
             }
+            if j_end < lb {
+                curr[j_end + 1] = 3;
+            }
             if prev1_min > 2 && curr_min > 2 {
                 return 3;
             }
@@ -282,7 +360,7 @@ impl DlScratch {
             std::mem::swap(prev2, prev1);
             std::mem::swap(prev1, curr);
         }
-        prev1[lb]
+        prev1[lb].min(3)
     }
 
     fn distance_bounded2(&mut self, a: &str, b: &str) -> usize {
@@ -299,7 +377,7 @@ impl DlScratch {
 
 #[inline]
 fn is_plural_pair(short: &str, long: &str) -> bool {
-    long.len() == short.len() + 1 && long.ends_with('s') && long.starts_with(short)
+    long.len() == short.len() + 1 && long.as_bytes()[short.len()] == b's' && long.starts_with(short)
 }
 
 #[inline]
@@ -348,7 +426,6 @@ fn best_token_match_score(
 struct QueryPrecomp<'a> {
     tokens: &'a [&'a str],
     token_utf16_lens: Vec<usize>,
-    token_set: HashSet<&'a str>,
     query_norm: String,
     query_norm_space: String,
     query_norm_comma: String,
@@ -363,7 +440,6 @@ impl<'a> QueryPrecomp<'a> {
         Self {
             tokens,
             token_utf16_lens: tokens.iter().map(|t| utf16_len(t)).collect(),
-            token_set: tokens.iter().copied().collect(),
             query_norm,
             query_norm_space,
             query_norm_comma,
@@ -466,7 +542,7 @@ fn score_candidate_fields(
         });
 
     let mut best_alias_precision = 0.0_f64;
-    if !q.tokens.is_empty() {
+    if !q.tokens.is_empty() && !scratch.alias_part_token_spans.is_empty() {
         for &(ts, te) in &scratch.alias_part_token_spans {
             let a_ranges = &scratch.alias_token_ranges[ts..te];
             if q.tokens.iter().enumerate().all(|(i, &qt)| has_exact_whole_word(qt, q.token_utf16_lens[i], &scratch.alias_buf, a_ranges)) {
@@ -502,19 +578,35 @@ fn score_candidate_fields(
 
     for &(s, e) in &scratch.name_token_ranges {
         let nt = &scratch.name_norm[s..e];
-        if is_subpart_penalty_token(nt) && !q.token_set.contains(nt) {
+        if is_subpart_penalty_token(nt) && !q.tokens.contains(&nt) {
             score -= 32.0;
         }
     }
 
+    let has_aliases = !scratch.alias_token_ranges.is_empty();
+    let has_brand = !scratch.brand_token_ranges.is_empty();
     let mut matched_count = 0usize;
     let mut token_score_sum = 0.0_f64;
     for (idx, &qt) in q.tokens.iter().enumerate() {
         let qt_len = q.token_utf16_lens[idx];
         let in_name = best_token_match_score(qt, qt_len, &scratch.name_norm, &scratch.name_token_ranges, &mut scratch.dl);
-        let in_alias = best_token_match_score(qt, qt_len, &scratch.alias_buf, &scratch.alias_token_ranges, &mut scratch.dl) * 0.9;
-        let in_brand = best_token_match_score(qt, qt_len, &scratch.brand_norm, &scratch.brand_token_ranges, &mut scratch.dl) * 0.75;
-        let best = js_max(js_max(in_name, in_alias), in_brand);
+        let best = if in_name >= 0.9 {
+            // Neither alias (*0.9 <= 0.9) nor brand (*0.75 <= 0.75) can beat >= 0.9
+            in_name
+        } else {
+            let in_alias = if has_aliases {
+                best_token_match_score(qt, qt_len, &scratch.alias_buf, &scratch.alias_token_ranges, &mut scratch.dl) * 0.9
+            } else {
+                0.0
+            };
+            let cur = js_max(in_name, in_alias);
+            if cur >= 0.75 || !has_brand {
+                cur
+            } else {
+                let in_brand = best_token_match_score(qt, qt_len, &scratch.brand_norm, &scratch.brand_token_ranges, &mut scratch.dl) * 0.75;
+                js_max(cur, in_brand)
+            }
+        };
         token_score_sum += best;
         if best >= 0.55 {
             matched_count += 1;

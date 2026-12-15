@@ -16,6 +16,7 @@ let initPromise: Promise<boolean> | null = null;
 let wasmDisabled = false;
 let cachedMemBuf: ArrayBuffer | null = null;
 let cachedU8: Uint8Array | null = null;
+let cachedU32: Uint32Array | null = null;
 let cachedDv: DataView | null = null;
 
 function extractExports(instance: WebAssembly.Instance): FtsRankerExports | null {
@@ -45,6 +46,7 @@ export function resetFtsRankerWasmForTests(): void {
   wasmDisabled = false;
   cachedMemBuf = null;
   cachedU8 = null;
+  cachedU32 = null;
   cachedDv = null;
 }
 
@@ -126,26 +128,34 @@ function writeString(
     return pos + 4;
   }
 
-  // Fast path: inline ASCII copy avoids TextEncoder.encodeInto subarray overhead
-  // on typical food names, brands, and regions.
-  let ascii = true;
+  // Fast path: 4x unrolled ASCII copy cuts branch overhead on typical food names, brands, and regions.
   const start = pos + 4;
-  for (let i = 0; i < len; i++) {
+  let i = 0;
+  const len4 = len - 3;
+  while (i < len4) {
+    const c0 = str.charCodeAt(i);
+    const c1 = str.charCodeAt(i + 1);
+    const c2 = str.charCodeAt(i + 2);
+    const c3 = str.charCodeAt(i + 3);
+    if ((c0 | c1 | c2 | c3) >= 0x80) break;
+    u8[start + i] = c0;
+    u8[start + i + 1] = c1;
+    u8[start + i + 2] = c2;
+    u8[start + i + 3] = c3;
+    i += 4;
+  }
+  while (i < len) {
     const code = str.charCodeAt(i);
     if (code >= 0x80) {
-      ascii = false;
-      break;
+      const encoded = textEncoder.encodeInto(str, u8.subarray(start));
+      dv.setUint32(pos, encoded.written, true);
+      return start + encoded.written;
     }
     u8[start + i] = code;
+    i++;
   }
-  if (ascii) {
-    dv.setUint32(pos, len, true);
-    return start + len;
-  }
-
-  const encoded = textEncoder.encodeInto(str, u8.subarray(start));
-  dv.setUint32(pos, encoded.written, true);
-  return start + encoded.written;
+  dv.setUint32(pos, len, true);
+  return start + len;
 }
 
 /**
@@ -183,6 +193,7 @@ export function rankCandidatesWasm(
   if (memBuf !== cachedMemBuf) {
     cachedMemBuf = memBuf;
     cachedU8 = new Uint8Array(memBuf);
+    cachedU32 = new Uint32Array(memBuf);
     cachedDv = new DataView(memBuf);
   }
   const u8 = cachedU8!;
@@ -230,10 +241,18 @@ export function rankCandidatesWasm(
   }
 
   const outPtr = wasmExports.output_ptr() >>> 0;
-  const indices = new Uint32Array(wasmExports.memory.buffer, outPtr, outCount);
+  const postBuf = wasmExports.memory.buffer;
+  if (postBuf !== cachedMemBuf) {
+    cachedMemBuf = postBuf;
+    cachedU8 = new Uint8Array(postBuf);
+    cachedU32 = new Uint32Array(postBuf);
+    cachedDv = new DataView(postBuf);
+  }
+  const u32 = cachedU32!;
+  const outBase = outPtr >>> 2;
   const ranked = new Array<CatalogFoodRow>(outCount);
   for (let i = 0; i < outCount; i++) {
-    ranked[i] = candidates[indices[i]].row;
+    ranked[i] = candidates[u32[outBase + i]].row;
   }
   return ranked;
 }
