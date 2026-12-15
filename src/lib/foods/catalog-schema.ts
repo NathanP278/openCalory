@@ -147,6 +147,8 @@ function normalizeBasis(raw: string): NutritionBasis {
 
 function parseJsonSafe<T>(raw: string, fallback: T): T {
   if (!raw) return fallback;
+  if (raw === '{}') return {} as T;
+  if (raw === '[]') return [] as T;
   try {
     return JSON.parse(raw) as T;
   } catch {
@@ -156,18 +158,35 @@ function parseJsonSafe<T>(raw: string, fallback: T): T {
 
 function serializeAliases(aliases?: string[]): string {
   if (!aliases || aliases.length === 0) return '';
-  return aliases
-    .map((alias) => alias.trim())
-    .filter((alias) => alias.length > 0)
-    .join(ALIAS_DELIMITER);
+  let out = '';
+  for (let i = 0; i < aliases.length; i++) {
+    const trimmed = aliases[i].trim();
+    if (trimmed.length > 0) out = out.length > 0 ? `${out}${ALIAS_DELIMITER}${trimmed}` : trimmed;
+  }
+  return out;
 }
 
 function deserializeAliases(raw: string): string[] | undefined {
-  if (!raw || raw.trim().length === 0) return undefined;
-  const parsed = raw
-    .split('|')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+  if (!raw) return undefined;
+  const pipeIdx = raw.indexOf('|');
+  if (pipeIdx === -1) {
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? [trimmed] : undefined;
+  }
+  const parsed: string[] = [];
+  let start = 0;
+  let idx = pipeIdx;
+  while (true) {
+    const part = raw.slice(start, idx).trim();
+    if (part.length > 0) parsed.push(part);
+    start = idx + 1;
+    idx = raw.indexOf('|', start);
+    if (idx === -1) {
+      const last = raw.slice(start).trim();
+      if (last.length > 0) parsed.push(last);
+      break;
+    }
+  }
   return parsed.length > 0 ? parsed : undefined;
 }
 

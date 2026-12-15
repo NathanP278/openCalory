@@ -42,6 +42,152 @@ let cachedClient: Client | null = null;
 let cachedEnvCatalogDir: string | undefined = undefined;
 let initClientPromise: Promise<Client | null> | null = null;
 
+const FTS_CANDIDATE_LITE_SQL = `WITH top_ids AS (
+  SELECT rowid, bm25(foods_fts, 10.0, 5.0, 4.0, 1.0) AS fts_bm25
+  FROM foods_fts
+  WHERE foods_fts MATCH ?
+  ORDER BY fts_bm25 ASC
+  LIMIT ?
+)
+SELECT f.rowid, f.id, f.name, f.brand, f.aliases, f.region, f.accuracy_tier, f.search_rank, t.fts_bm25
+FROM top_ids t
+JOIN foods f ON f.rowid = t.rowid
+ORDER BY (t.fts_bm25 - (f.search_rank * 0.05) + (f.accuracy_tier * 1.2)) ASC
+LIMIT ?`;
+
+interface NodeSqliteStatement {
+  all(...params: unknown[]): Array<Record<string, unknown>>;
+  get(...params: unknown[]): Record<string, unknown> | undefined;
+}
+
+interface NodeSqliteDatabase {
+  exec(sql: string): void;
+  prepare(sql: string): NodeSqliteStatement;
+  close(): void;
+}
+
+interface FastSearchState {
+  client: Client;
+  sqliteDb: NodeSqliteDatabase | null;
+  ftsLiteStmt: NodeSqliteStatement | null;
+  rowByRowidStmt: NodeSqliteStatement | null;
+  candidateCache: Map<string, CandidateRow[]>;
+  foodItemByRowid: Map<number, FoodItem>;
+}
+
+const CANDIDATE_CACHE_MAX = 256;
+const FOOD_ITEM_CACHE_MAX = 1024;
+let fastSearchState: FastSearchState | null = null;
+
+function createFastSearchState(client: Client, dbPath: string | null): FastSearchState {
+  let sqliteDb: NodeSqliteDatabase | null = null;
+  let ftsLiteStmt: NodeSqliteStatement | null = null;
+  let rowByRowidStmt: NodeSqliteStatement | null = null;
+
+  if (dbPath) {
+    try {
+      const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
+      const sqliteMod =
+        typeof getBuiltin === 'function'
+          ? (getBuiltin('node:sqlite') as {
+              DatabaseSync?: new (p: string, opts?: { readOnly?: boolean }) => NodeSqliteDatabase;
+            } | undefined)
+          : undefined;
+      if (sqliteMod?.DatabaseSync) {
+        sqliteDb = new sqliteMod.DatabaseSync(dbPath, { readOnly: true });
+        sqliteDb.exec('PRAGMA query_only = ON; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -64000;');
+        try {
+          sqliteDb.exec('PRAGMA mmap_size = 268435456;');
+        } catch {
+          // Ignore mmap unsupported environments
+        }
+        ftsLiteStmt = sqliteDb.prepare(FTS_CANDIDATE_LITE_SQL);
+        rowByRowidStmt = sqliteDb.prepare('SELECT rowid, * FROM foods WHERE rowid = ? LIMIT 1');
+      }
+    } catch {
+      try {
+        sqliteDb?.close();
+      } catch {
+        // ignore
+      }
+      sqliteDb = null;
+      ftsLiteStmt = null;
+      rowByRowidStmt = null;
+    }
+  }
+
+  return {
+    client,
+    sqliteDb,
+    ftsLiteStmt,
+    rowByRowidStmt,
+    candidateCache: new Map<string, CandidateRow[]>(),
+    foodItemByRowid: new Map<number, FoodItem>(),
+  };
+}
+
+function toLiteCandidateRow(r: Record<string, unknown>): CandidateRow {
+  return {
+    bm25: Number(r.fts_bm25 ?? 0),
+    row: {
+      rowid: Number(r.rowid ?? 0),
+      id: String(r.id ?? ''),
+      barcode: null,
+      source: 'catalog',
+      accuracy_tier: Number(r.accuracy_tier ?? 4),
+      region: String(r.region ?? 'GLOBAL'),
+      category: '',
+      name: String(r.name ?? ''),
+      brand: String(r.brand ?? ''),
+      aliases: String(r.aliases ?? ''),
+      basis: 'per100g',
+      serving_size: 100,
+      serving_unit: 'g',
+      serving_weight_grams: null,
+      calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      fiber: 0,
+      micronutrients_json: '{}',
+      serving_options_json: '[]',
+      search_rank: Number(r.search_rank ?? 0),
+    },
+  };
+}
+
+function cacheRowidItem(state: FastSearchState, rowid: number, item: FoodItem): void {
+  if (state.foodItemByRowid.size >= FOOD_ITEM_CACHE_MAX) {
+    const oldest = state.foodItemByRowid.keys().next().value;
+    if (oldest !== undefined) state.foodItemByRowid.delete(oldest);
+  }
+  state.foodItemByRowid.set(rowid, item);
+}
+
+async function ensureFastSearchState(client: Client): Promise<FastSearchState> {
+  if (fastSearchState && fastSearchState.client === client) {
+    return fastSearchState;
+  }
+  if (fastSearchState?.sqliteDb) {
+    try {
+      fastSearchState.sqliteDb.close();
+    } catch {
+      // ignore close errors
+    }
+  }
+  let dbPath: string | null = null;
+  try {
+    const active = await getActiveCatalogGzipPath();
+    if (active) {
+      dbPath = await ensureDecompressedDbPath(active.path, active.manifest);
+    }
+  } catch {
+    dbPath = null;
+  }
+  fastSearchState = createFastSearchState(client, dbPath);
+  return fastSearchState;
+}
+
 async function computeFileSha256(filePath: string): Promise<string> {
   const hash = crypto.createHash('sha256');
   const stream = fs.createReadStream(filePath);
@@ -182,7 +328,8 @@ export async function searchServerCatalog(
 
   const limit = Math.max(1, Math.min(100, Math.round(options?.limit ?? 20)));
   const regionKey = options?.region ? options.region.trim().toUpperCase() : '';
-  const cacheKey = `${tokens.join(' ')}|${limit}|${regionKey}`;
+  const tokensKey = tokens.join(' ');
+  const cacheKey = `${tokensKey}|${limit}|${regionKey}`;
 
   const currentEnvDir = process.env.FOOD_CATALOG_DIR?.trim();
   if (cachedClient && cachedEnvCatalogDir === currentEnvDir) {
@@ -198,30 +345,85 @@ export async function searchServerCatalog(
   const client = await getCatalogClient();
   if (!client) return [];
 
+  const state = await ensureFastSearchState(client);
   const fetchLimit = Math.max(limit * 5, 80);
-  const candidates = new Map<string, CandidateRow>();
-  const matchPlan = buildFtsMatchPlan(tokens);
+  const candCacheKey = `${tokensKey}|${fetchLimit}`;
+  let candidateList = state.candidateCache.get(candCacheKey);
 
-  for (let i = 0; i < matchPlan.length; i++) {
-    if (i > 0 && candidates.size >= 5) break;
-    const rows = await runFtsMatchQuery(client, matchPlan[i], fetchLimit);
-    for (let j = 0; j < rows.length; j++) {
-      const item = rows[j];
-      const existing = candidates.get(item.row.id);
-      if (!existing || item.bm25 < existing.bm25) {
-        candidates.set(item.row.id, item);
+  if (candidateList) {
+    state.candidateCache.delete(candCacheKey);
+    state.candidateCache.set(candCacheKey, candidateList);
+  } else {
+    const candidates = new Map<string, CandidateRow>();
+    const matchPlan = buildFtsMatchPlan(tokens);
+    const innerLimit = ftsInnerCandidateLimit(fetchLimit);
+
+    for (let i = 0; i < matchPlan.length; i++) {
+      if (i > 0 && candidates.size >= 5) break;
+      const expr = matchPlan[i];
+      if (!expr) continue;
+
+      if (state.ftsLiteStmt) {
+        try {
+          const rows = state.ftsLiteStmt.all(expr, innerLimit, fetchLimit);
+          for (let j = 0; j < rows.length; j++) {
+            const item = toLiteCandidateRow(rows[j]);
+            const existing = candidates.get(item.row.id);
+            if (!existing || item.bm25 < existing.bm25) {
+              candidates.set(item.row.id, item);
+            }
+          }
+        } catch {
+          // Ignore malformed FTS expressions
+        }
+      } else {
+        const rows = await runFtsMatchQuery(client, expr, fetchLimit);
+        for (let j = 0; j < rows.length; j++) {
+          const item = rows[j];
+          const existing = candidates.get(item.row.id);
+          if (!existing || item.bm25 < existing.bm25) {
+            candidates.set(item.row.id, item);
+          }
+        }
       }
     }
+
+    candidateList = Array.from(candidates.values());
+    if (state.candidateCache.size >= CANDIDATE_CACHE_MAX) {
+      const oldest = state.candidateCache.keys().next().value;
+      if (oldest !== undefined) state.candidateCache.delete(oldest);
+    }
+    state.candidateCache.set(candCacheKey, candidateList);
   }
 
-  if (candidates.size === 0) return [];
+  if (candidateList.length === 0) return [];
 
-  const ranked = rankCandidates(Array.from(candidates.values()), tokens, {
+  const ranked = rankCandidates(candidateList, tokens, {
     limit,
     region: options?.region,
   });
 
-  const result = ranked.map((row) => catalogRowToFoodItem(row));
+  let result: FoodItem[];
+  if (state.rowByRowidStmt) {
+    result = new Array<FoodItem>(ranked.length);
+    let writeIdx = 0;
+    for (let i = 0; i < ranked.length; i++) {
+      const rowid = ranked[i].rowid;
+      let item = state.foodItemByRowid.get(rowid);
+      if (!item) {
+        const fullRow = state.rowByRowidStmt.get(rowid);
+        if (fullRow) {
+          item = catalogRowToFoodItem(rowRecordToCatalogFoodRow(fullRow));
+          cacheRowidItem(state, rowid, item);
+        }
+      }
+      if (item) result[writeIdx++] = item;
+    }
+    result.length = writeIdx;
+  } else {
+    result = ranked.map((row) => catalogRowToFoodItem(row));
+  }
+
   if (searchResultCache.size >= SEARCH_CACHE_MAX) {
     const oldest = searchResultCache.keys().next().value;
     if (oldest !== undefined) searchResultCache.delete(oldest);
