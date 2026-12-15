@@ -2,9 +2,6 @@ import { resolveGoalsForDate } from '@/lib/nutrition/goals';
 import { KG_TO_LB } from '@/lib/nutrition/unit-conversion';
 import type { FoodLogEntry, UserGoals, WeightLogEntry } from '@/types/nutrition';
 
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
-const NEEDS_QUOTES_RE = /[",\r\n]/;
-
 const EXTENDED_MICRO_KEYS = [
   'sugarG',
   'addedSugarG',
@@ -92,11 +89,31 @@ function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-function toIsoTimestamp(ms: number | undefined): string {
-  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) {
-    return '';
+const TWO_DIGITS = Array.from({ length: 100 }, (_, i) => (i < 10 ? `0${i}` : `${i}`));
+const THREE_DIGITS = Array.from({ length: 1000 }, (_, i) =>
+  i < 10 ? `00${i}` : i < 100 ? `0${i}` : `${i}`
+);
+let cachedIsoDayNum = -1;
+let cachedIsoDayPrefix = '';
+const sharedIsoDate = new Date(0);
+
+function fastIsoTimestamp(ms: number | undefined): string {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '';
+  if (ms >= 8.64e15) return new Date(ms).toISOString();
+  const intMs = Math.trunc(ms);
+  const dayNum = Math.floor(intMs / 86_400_000);
+  if (dayNum !== cachedIsoDayNum) {
+    sharedIsoDate.setTime(dayNum * 86_400_000);
+    cachedIsoDayPrefix = sharedIsoDate.toISOString().slice(0, 11);
+    cachedIsoDayNum = dayNum;
   }
-  return new Date(ms).toISOString();
+  const rem = intMs - dayNum * 86_400_000;
+  const secTotal = (rem / 1000) | 0;
+  const millis = rem - secTotal * 1000;
+  const hh = (secTotal / 3600) | 0;
+  const mm = ((secTotal - hh * 3600) / 60) | 0;
+  const ss = secTotal - hh * 3600 - mm * 60;
+  return `${cachedIsoDayPrefix}${TWO_DIGITS[hh]}:${TWO_DIGITS[mm]}:${TWO_DIGITS[ss]}.${THREE_DIGITS[millis]}Z`;
 }
 
 /**
@@ -113,21 +130,35 @@ export function escapeCsvCell(value: unknown): string {
     if (!Number.isFinite(value)) {
       return '';
     }
-    return Object.is(value, -0) ? '0' : String(value);
+    return value === 0 ? '0' : String(value);
   }
 
-  const str = String(value);
-  const neutralized = FORMULA_PREFIX_RE.test(str) ? `'${str}` : str;
-  const needsQuotes = neutralized !== str || NEEDS_QUOTES_RE.test(neutralized);
+  const str = typeof value === 'string' ? value : String(value);
+  const len = str.length;
+  if (len === 0) return '';
 
-  if (!needsQuotes) {
-    return neutralized;
+  const c0 = str.charCodeAt(0);
+  const isFormula = c0 === 61 || c0 === 43 || c0 === 45 || c0 === 64 || c0 === 9 || c0 === 13;
+  let hasQuote = false;
+  let needsQuotes = isFormula;
+
+  for (let i = 0; i < len; i++) {
+    const c = str.charCodeAt(i);
+    if (c === 34) {
+      hasQuote = true;
+      needsQuotes = true;
+      break;
+    }
+    if (c === 44 || c === 10 || c === 13) {
+      needsQuotes = true;
+    }
   }
 
-  return `"${neutralized.replace(/"/g, '""')}"`;
+  if (!needsQuotes) return str;
+  const body = isFormula ? `'${str}` : str;
+  return hasQuote ? `"${body.replace(/"/g, '""')}"` : `"${body}"`;
 }
 
-const ALL_MICRO_KEYS = [...EXTENDED_MICRO_KEYS, ...RDA_MICRO_KEYS] as const;
 const FOOD_LOGS_HEADER_LINE = FOOD_LOGS_HEADERS.map(escapeCsvCell).join(',');
 const DAILY_SUMMARY_HEADER_LINE = DAILY_SUMMARY_HEADERS.map(escapeCsvCell).join(',');
 const WEIGHT_LOGS_HEADER_LINE = WEIGHT_LOGS_HEADERS.map(escapeCsvCell).join(',');
@@ -136,41 +167,93 @@ function cmpStr(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function fmtCsvNum(v: unknown): string {
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return '';
+    return v === 0 ? '0' : String(v);
+  }
+  return escapeCsvCell(v);
+}
+
+function fmtOptMicro(v: unknown): string {
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    return v === 0 ? ',0' : `,${v}`;
+  }
+  return ',';
+}
+
 /**
  * Builds a chronologically ordered, formula-safe CSV of all logged food entries.
  */
 export function buildFoodLogsCsv(logs: FoodLogEntry[]): string {
-  const ordered = [...(logs ?? [])].sort(
-    (a, b) =>
-      cmpStr(a.date, b.date) ||
-      (a.createdAt ?? 0) - (b.createdAt ?? 0) ||
-      cmpStr(a.id, b.id)
-  );
+  const src = logs ?? [];
+  const n = src.length;
+  if (n === 0) return FOOD_LOGS_HEADER_LINE;
 
-  const lines = new Array<string>(ordered.length + 1);
+  let isSorted = true;
+  for (let i = 1; i < n; i++) {
+    const a = src[i - 1];
+    const b = src[i];
+    if (
+      a.date > b.date ||
+      (a.date === b.date &&
+        ((a.createdAt ?? 0) > (b.createdAt ?? 0) ||
+          ((a.createdAt ?? 0) === (b.createdAt ?? 0) && a.id > b.id)))
+    ) {
+      isSorted = false;
+      break;
+    }
+  }
+
+  const ordered = isSorted
+    ? src
+    : [...src].sort(
+        (a, b) =>
+          cmpStr(a.date, b.date) ||
+          (a.createdAt ?? 0) - (b.createdAt ?? 0) ||
+          cmpStr(a.id, b.id)
+      );
+
+  const lines = new Array<string>(n + 1);
   lines[0] = FOOD_LOGS_HEADER_LINE;
 
-  for (let i = 0; i < ordered.length; i++) {
+  for (let i = 0; i < n; i++) {
     const entry = ordered[i];
     const snap = entry.nutritionSnapshot;
     const carbs = Number.isFinite(snap?.carbs) ? snap.carbs : 0;
     const fiber = Number.isFinite(snap?.fiber) ? snap.fiber : 0;
-    const netCarbsG = Math.max(0, round1(carbs - fiber));
-    const micros = snap?.micros;
+    const netDiff = Math.round((carbs - fiber + Number.EPSILON) * 10) / 10;
+    const netCarbsG = netDiff > 0 ? netDiff : 0;
+    const m = snap?.micros;
 
-    let line =
-      `${escapeCsvCell(entry.date)},${escapeCsvCell(toIsoTimestamp(entry.createdAt))},` +
+    const microPart = m
+      ? fmtOptMicro(m.sugarG) +
+        fmtOptMicro(m.addedSugarG) +
+        fmtOptMicro(m.saturatedFatG) +
+        fmtOptMicro(m.cholesterolMg) +
+        fmtOptMicro(m.caffeineMg) +
+        fmtOptMicro(m.alcoholG) +
+        fmtOptMicro(m.sodiumMg) +
+        fmtOptMicro(m.potassiumMg) +
+        fmtOptMicro(m.calciumMg) +
+        fmtOptMicro(m.ironMg) +
+        fmtOptMicro(m.magnesiumMg) +
+        fmtOptMicro(m.zincMg) +
+        fmtOptMicro(m.vitaminAMcg) +
+        fmtOptMicro(m.vitaminCMg) +
+        fmtOptMicro(m.vitaminDMcg) +
+        fmtOptMicro(m.vitaminB6Mg) +
+        fmtOptMicro(m.vitaminB12Mcg) +
+        fmtOptMicro(m.folateMcg)
+      : ',,,,,,,,,,,,,,,,,,';
+
+    lines[i + 1] =
+      `${escapeCsvCell(entry.date)},${fastIsoTimestamp(entry.createdAt)},` +
       `${escapeCsvCell(entry.id)},${escapeCsvCell(entry.name)},${escapeCsvCell(entry.source)},` +
-      `${escapeCsvCell(entry.amount)},${escapeCsvCell(entry.unit)},` +
-      `${escapeCsvCell(snap?.calories ?? 0)},${escapeCsvCell(snap?.protein ?? 0)},` +
-      `${escapeCsvCell(carbs)},${escapeCsvCell(snap?.fat ?? 0)},${escapeCsvCell(fiber)},${escapeCsvCell(netCarbsG)}`;
-
-    for (let k = 0; k < ALL_MICRO_KEYS.length; k++) {
-      const val = micros?.[ALL_MICRO_KEYS[k]];
-      line += typeof val === 'number' && Number.isFinite(val) ? `,${Object.is(val, -0) ? '0' : val}` : ',';
-    }
-    line += `,${escapeCsvCell(entry.note ?? '')}`;
-    lines[i + 1] = line;
+      `${fmtCsvNum(entry.amount)},${escapeCsvCell(entry.unit)},` +
+      `${fmtCsvNum(snap?.calories ?? 0)},${fmtCsvNum(snap?.protein ?? 0)},` +
+      `${carbs === 0 ? '0' : carbs},${fmtCsvNum(snap?.fat ?? 0)},${fiber === 0 ? '0' : fiber},${netCarbsG}` +
+      `${microPart},${entry.note ? escapeCsvCell(entry.note) : ''}`;
   }
 
   return lines.join('\n');

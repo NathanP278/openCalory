@@ -367,6 +367,36 @@ export async function applyTableMutation(input: TableMutationInput): Promise<voi
   throw new Error(`Unsupported operation: ${String(input.op)}`);
 }
 
+function buildValidatedPut(table: CentralTableName, item: unknown, preSerialized?: string): InStatement {
+  const json = preSerialized ?? JSON.stringify(item);
+  switch (table) {
+    case 'foodLogs': {
+      const i = item as FoodLogEntry;
+      return { sql: 'INSERT OR REPLACE INTO food_logs (id, date, meal_slot, food_id, created_at, data) VALUES (?, ?, ?, ?, ?, ?)', args: [i.id, i.date, i.mealSlot ?? 'log', i.foodId, i.createdAt, json] };
+    }
+    case 'foodsCache': {
+      const i = item as FoodItem;
+      return { sql: 'INSERT OR REPLACE INTO foods_cache (id, barcode, source, name, updated_at, data) VALUES (?, ?, ?, ?, ?, ?)', args: [i.id, i.barcode ?? null, i.source, i.name, i.updatedAt, json] };
+    }
+    case 'customRecipes': {
+      const i = item as CustomRecipe;
+      return { sql: 'INSERT OR REPLACE INTO custom_recipes (id, name, created_at, data) VALUES (?, ?, ?, ?)', args: [i.id, i.name, i.createdAt, json] };
+    }
+    case 'userGoals': {
+      const i = item as UserGoals;
+      return { sql: 'INSERT OR REPLACE INTO user_goals (id, updated_at, data) VALUES (?, ?, ?)', args: [i.id, i.updatedAt, json] };
+    }
+    case 'weightLogs': {
+      const i = item as WeightLogEntry;
+      return { sql: 'INSERT OR REPLACE INTO weight_logs (id, date, recorded_at, created_at, updated_at, data) VALUES (?, ?, ?, ?, ?, ?)', args: [i.id, i.date, i.recordedAt, i.createdAt, i.updatedAt, json] };
+    }
+    case 'pinnedFoods': {
+      const i = item as PinnedFood;
+      return { sql: 'INSERT OR REPLACE INTO pinned_foods (id, kind, ref_id, pinned_at, data) VALUES (?, ?, ?, ?, ?)', args: [i.id, i.kind, i.refId, i.pinnedAt, json] };
+    }
+  }
+}
+
 export async function syncCentralTables(incomingTables: unknown, mode: 'merge' | 'replace'): Promise<AllCentralTablesResult> {
   await ensureServerSchema();
   const client = getLibsqlClient();
@@ -376,7 +406,10 @@ export async function syncCentralTables(incomingTables: unknown, mode: 'merge' |
 
   if (mode === 'replace') {
     stmts.push(...DATA_TABLE_NAMES.map((t) => `DELETE FROM ${SQL_TABLE_MAP[t]}`), 'DELETE FROM tombstones');
-    for (const t of DATA_TABLE_NAMES) for (const item of tables[t]) stmts.push(buildPreparedPut(t, item).stmt);
+    for (const t of DATA_TABLE_NAMES) {
+      const list = tables[t];
+      for (let i = 0; i < list.length; i++) stmts.push(buildValidatedPut(t, list[i]));
+    }
     const active = new Map<string, SyncTombstone>();
     collectTombstones(active, tables.tombstones, cutoff);
     for (const tomb of active.values()) stmts.push(buildTombstoneUpsertStatement(tomb));
@@ -387,17 +420,25 @@ export async function syncCentralTables(incomingTables: unknown, mode: 'merge' |
     collectTombstones(mergedTombstones, tables.tombstones, cutoff);
 
     const survivingUpdatedAt = { userGoals: new Map<string, number>(), weightLogs: new Map<string, number>(), foodsCache: new Map<string, number>() };
+    const existingRowsByTable: Record<CentralTableName, Map<string, unknown>> = {
+      foodLogs: new Map(), foodsCache: new Map(), customRecipes: new Map(),
+      userGoals: new Map(), weightLogs: new Map(), pinnedFoods: new Map(),
+    };
+
     for (const t of DATA_TABLE_NAMES) {
+      const byId = existingRowsByTable[t];
       for (const row of existing.tables[t]) {
         const key = `${t}:${row.id}`;
         const tomb = mergedTombstones.get(key);
         const ts = getRecordTimestamp(row);
         if (tomb && ts < tomb.deletedAt) { stmts.push({ sql: `DELETE FROM ${SQL_TABLE_MAP[t]} WHERE id = ?`, args: [row.id] }); continue; }
         if (tomb && ts >= tomb.deletedAt) mergedTombstones.delete(key);
+        byId.set(row.id, row);
         if (t === 'userGoals' || t === 'weightLogs' || t === 'foodsCache') survivingUpdatedAt[t].set(row.id, (row as { updatedAt: number }).updatedAt);
       }
     }
     for (const t of DATA_TABLE_NAMES) {
+      const byId = existingRowsByTable[t];
       for (const row of tables[t]) {
         const key = `${t}:${row.id}`;
         const tomb = mergedTombstones.get(key);
@@ -410,11 +451,35 @@ export async function syncCentralTables(incomingTables: unknown, mode: 'merge' |
           if (prev !== undefined && (t === 'userGoals' ? inc <= prev : inc < prev)) continue;
           survivingUpdatedAt[t].set(row.id, inc);
         }
-        stmts.push(buildPreparedPut(t, row).stmt);
+        const existingRow = byId.get(row.id);
+        const incomingJson = JSON.stringify(row);
+        if (existingRow !== undefined && JSON.stringify(existingRow) === incomingJson) {
+          continue;
+        }
+        byId.set(row.id, row);
+        stmts.push(buildValidatedPut(t, row, incomingJson));
       }
     }
-    stmts.push('DELETE FROM tombstones');
-    for (const tomb of mergedTombstones.values()) stmts.push(buildTombstoneUpsertStatement(tomb));
+
+    let tombstonesChanged = mergedTombstones.size !== existing.tables.tombstones.length;
+    if (!tombstonesChanged) {
+      for (let i = 0; i < existing.tables.tombstones.length; i++) {
+        const oldT = existing.tables.tombstones[i];
+        const nextT = mergedTombstones.get(`${oldT.tableName}:${oldT.recordId}`);
+        if (!nextT || nextT.deletedAt !== oldT.deletedAt) {
+          tombstonesChanged = true;
+          break;
+        }
+      }
+    }
+    if (tombstonesChanged) {
+      stmts.push('DELETE FROM tombstones');
+      for (const tomb of mergedTombstones.values()) stmts.push(buildTombstoneUpsertStatement(tomb));
+    }
+
+    if (stmts.length === 0) {
+      return existing;
+    }
   }
 
   if (stmts.length > 0) await client.batch(stmts, 'write');
