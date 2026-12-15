@@ -1,0 +1,34 @@
+[[workload]]
+name = "catalog-search"
+run = ["node", "--import", "./scripts/bench/alias-loader.mjs", "scripts/bench/catalog-search.mts"]
+warmup = 1
+timeout = "90s"
+
+[[workload]]
+name = "food-pipeline"
+run = ["node", "--import", "./scripts/bench/alias-loader.mjs", "scripts/bench/food-pipeline.mts"]
+warmup = 1
+timeout = "90s"
+
+[[workload]]
+name = "nutrition-engine"
+run = ["node", "--import", "./scripts/bench/alias-loader.mjs", "scripts/bench/nutrition-engine.mts"]
+warmup = 1
+timeout = "90s"
+
+[[workload]]
+name = "server-sync"
+run = ["node", "--import", "./scripts/bench/alias-loader.mjs", "scripts/bench/server-sync.mts"]
+warmup = 1
+timeout = "90s"
+
+[checks]
+test = ["npx", "vitest", "run", "src/lib/foods/__tests__", "src/lib/nutrition/__tests__", "src/lib/db/__tests__"]
+
+[proof]
+runs = 7
+max_runs = 21
+min_gain = "3%"
+max_memory_growth = "20%"
+fuzz = 32
+planted_bugs = 3
