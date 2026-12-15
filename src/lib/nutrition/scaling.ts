@@ -269,26 +269,35 @@ export function scaleNutrition(
   servingSize?: number
 ): { macros: MacroNutrients; micros: Micronutrients } {
   void servingSize;
-  const safeAmount = posFinite(amount);
+  const safeAmount = typeof amount === 'number' && Number.isFinite(amount) && amount > 0 ? amount : 0;
   const factor = basis === 'perServing' ? safeAmount : safeAmount / 100;
-  const scale = (val: number | undefined): number => {
-    const v = posFinite(val);
-    return v > 0 && factor > 0 ? round2(v * factor) : 0;
-  };
 
-  const macros: MacroNutrients = {
-    calories: scale(nutrientsPerBasis?.calories),
-    protein: scale(nutrientsPerBasis?.protein),
-    carbs: scale(nutrientsPerBasis?.carbs),
-    fat: scale(nutrientsPerBasis?.fat),
-    fiber: scale(nutrientsPerBasis?.fiber),
-  };
+  let calories = 0, protein = 0, carbs = 0, fat = 0, fiber = 0;
+  if (factor > 0 && nutrientsPerBasis) {
+    const c = nutrientsPerBasis.calories;
+    if (typeof c === 'number' && Number.isFinite(c) && c > 0) calories = Math.round((c * factor + Number.EPSILON) * 100) / 100;
+    const p = nutrientsPerBasis.protein;
+    if (typeof p === 'number' && Number.isFinite(p) && p > 0) protein = Math.round((p * factor + Number.EPSILON) * 100) / 100;
+    const cb = nutrientsPerBasis.carbs;
+    if (typeof cb === 'number' && Number.isFinite(cb) && cb > 0) carbs = Math.round((cb * factor + Number.EPSILON) * 100) / 100;
+    const f = nutrientsPerBasis.fat;
+    if (typeof f === 'number' && Number.isFinite(f) && f > 0) fat = Math.round((f * factor + Number.EPSILON) * 100) / 100;
+    const fb = nutrientsPerBasis.fiber;
+    if (typeof fb === 'number' && Number.isFinite(fb) && fb > 0) fiber = Math.round((fb * factor + Number.EPSILON) * 100) / 100;
+  }
 
   const micros: Micronutrients = {};
   if (microsPerBasis && typeof microsPerBasis === 'object') {
-    for (const [key, value] of Object.entries(microsPerBasis)) {
-      if (typeof value === 'number') micros[key] = scale(value);
+    for (const key in microsPerBasis) {
+      if (!Object.prototype.hasOwnProperty.call(microsPerBasis, key)) continue;
+      const value = microsPerBasis[key];
+      if (typeof value === 'number') {
+        micros[key] =
+          factor > 0 && Number.isFinite(value) && value > 0
+            ? Math.round((value * factor + Number.EPSILON) * 100) / 100
+            : 0;
+      }
     }
   }
-  return { macros, micros };
+  return { macros: { calories, protein, carbs, fat, fiber }, micros };
 }

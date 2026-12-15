@@ -73,15 +73,37 @@ const SAKAMOTO_T = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
 /** Pure integer Sakamoto calendar algorithm (zero Date allocation, zero UTC drift). */
 export function getWeekdayKey(isoDate: string): WeekdayKey {
   if (typeof isoDate === 'string') {
-    const s = isoDate.trim();
+    const s = isoDate.length === 10 && isoDate.charCodeAt(4) === 45 && isoDate.charCodeAt(7) === 45 ? isoDate : isoDate.trim();
     if (s.length === 10 && s.charCodeAt(4) === 45 && s.charCodeAt(7) === 45) {
-      const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
-      if (Number.isInteger(y) && Number.isInteger(m) && Number.isInteger(d) && m >= 1 && m <= 12) {
-        const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-        if (d >= 1 && d <= (m === 2 && isLeap ? 29 : DAYS_IN_MONTH[m])) {
-          const sy = m < 3 ? y - 1 : y;
-          const dow = (sy + Math.floor(sy / 4) - Math.floor(sy / 100) + Math.floor(sy / 400) + SAKAMOTO_T[m - 1] + d) % 7;
-          return WEEKDAY_FROM_GET_DAY[(dow + 7) % 7];
+      const y0 = s.charCodeAt(0) - 48, y1 = s.charCodeAt(1) - 48;
+      const y2 = s.charCodeAt(2) - 48, y3 = s.charCodeAt(3) - 48;
+      const m0 = s.charCodeAt(5) - 48, m1 = s.charCodeAt(6) - 48;
+      const d0 = s.charCodeAt(8) - 48, d1 = s.charCodeAt(9) - 48;
+      if (
+        (y0 | y1 | y2 | y3 | m0 | m1 | d0 | d1) >= 0 &&
+        y0 <= 9 && y1 <= 9 && y2 <= 9 && y3 <= 9 &&
+        m0 <= 9 && m1 <= 9 && d0 <= 9 && d1 <= 9
+      ) {
+        const y = y0 * 1000 + y1 * 100 + y2 * 10 + y3;
+        const m = m0 * 10 + m1;
+        const d = d0 * 10 + d1;
+        if (m >= 1 && m <= 12) {
+          const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+          if (d >= 1 && d <= (m === 2 && isLeap ? 29 : DAYS_IN_MONTH[m])) {
+            const sy = m < 3 ? y - 1 : y;
+            const dow = (sy + (sy >> 2) - Math.floor(sy / 100) + Math.floor(sy / 400) + SAKAMOTO_T[m - 1] + d) % 7;
+            return WEEKDAY_FROM_GET_DAY[(dow + 7) % 7];
+          }
+        }
+      } else {
+        const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+        if (Number.isInteger(y) && Number.isInteger(m) && Number.isInteger(d) && m >= 1 && m <= 12) {
+          const isLeap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+          if (d >= 1 && d <= (m === 2 && isLeap ? 29 : DAYS_IN_MONTH[m])) {
+            const sy = m < 3 ? y - 1 : y;
+            const dow = (sy + Math.floor(sy / 4) - Math.floor(sy / 100) + Math.floor(sy / 400) + SAKAMOTO_T[m - 1] + d) % 7;
+            return WEEKDAY_FROM_GET_DAY[(dow + 7) % 7];
+          }
         }
       }
     }

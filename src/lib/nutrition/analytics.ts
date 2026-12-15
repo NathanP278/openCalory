@@ -76,6 +76,20 @@ function parseUtcMs(date: string): number | null {
   return Date.UTC(y, m - 1, d);
 }
 
+const ANALYTICS_TWO_DIGITS = Array.from({ length: 100 }, (_, i) => (i < 10 ? `0${i}` : `${i}`));
+const ANALYTICS_MONTH_DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const ANALYTICS_WEEKDAY_FROM_DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+function daysInMonthGregorian(y: number, m: number): number {
+  if (m === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) return 29;
+  return ANALYTICS_MONTH_DAYS[m];
+}
+
+function formatYmd(y: number, m: number, d: number): string {
+  const ys = y >= 1000 && y <= 9999 ? String(y) : String(y).padStart(4, '0');
+  return `${ys}-${ANALYTICS_TWO_DIGITS[m]}-${ANALYTICS_TWO_DIGITS[d]}`;
+}
+
 /**
  * Range analytics over local-ISO calendar days.
  *
@@ -91,26 +105,114 @@ export function computeRangeAnalytics(
   latestWeightKg?: number | null,
   trainingDates?: ReadonlySet<string>,
 ): RangeAnalytics {
-  // Single-pass macro accumulation per date (skips throwaway MicroMetric allocations)
+  const endMs = parseUtcMs(endDate);
+  const startMs = endMs !== null ? endMs - (rangeDays - 1) * 86_400_000 : null;
+  let curY = 0;
+  let curM = 0;
+  let curD = 0;
+  let curDow = 0;
+  let startDateStr: string | null = null;
+  let endDateIso = endDate;
+
+  if (startMs !== null) {
+    const startDt = new Date(startMs);
+    curY = startDt.getUTCFullYear();
+    curM = startDt.getUTCMonth() + 1;
+    curD = startDt.getUTCDate();
+    curDow = startDt.getUTCDay();
+    startDateStr = formatYmd(curY, curM, curD);
+    endDateIso = new Date(endMs!).toISOString().slice(0, 10);
+  }
+
+  // Single-pass macro accumulation per date (filters to active window when valid ISO range)
   const dayTotals = new Map<string, [number, number, number, number, number]>();
-  for (const l of logs ?? []) {
+  const safeLogs = logs ?? [];
+  for (let i = 0; i < safeLogs.length; i++) {
+    const l = safeLogs[i];
     if (!l || typeof l.date !== 'string') continue;
+    const dStr = l.date;
+    if (startDateStr !== null && (dStr < startDateStr || dStr > endDateIso)) continue;
     const snap = l.nutritionSnapshot;
-    let acc = dayTotals.get(l.date);
+    let acc = dayTotals.get(dStr);
     if (!acc) {
       acc = [0, 0, 0, 0, 0];
-      dayTotals.set(l.date, acc);
+      dayTotals.set(dStr, acc);
     }
     if (snap) {
-      acc[0] += safePos(snap.calories);
-      acc[1] += safePos(snap.protein);
-      acc[2] += safePos(snap.carbs);
-      acc[3] += safePos(snap.fat);
-      acc[4] += safePos(snap.fiber);
+      const c = snap.calories;
+      if (typeof c === 'number' && Number.isFinite(c) && c > 0) acc[0] += c;
+      const p = snap.protein;
+      if (typeof p === 'number' && Number.isFinite(p) && p > 0) acc[1] += p;
+      const cb = snap.carbs;
+      if (typeof cb === 'number' && Number.isFinite(cb) && cb > 0) acc[2] += cb;
+      const f = snap.fat;
+      if (typeof f === 'number' && Number.isFinite(f) && f > 0) acc[3] += f;
+      const fb = snap.fiber;
+      if (typeof fb === 'number' && Number.isFinite(fb) && fb > 0) acc[4] += fb;
     }
   }
 
-  const endMs = parseUtcMs(endDate);
+  // Pre-resolve base, training, and weekday cycling targets once (zero per-day object clones)
+  const baseCal = Math.round(safePos(goals?.dailyCalories ?? 2000));
+  const basePro = round1(safePos(goals?.proteinG ?? 150));
+  const baseCarbs = round1(safePos(goals?.carbsG ?? 200));
+  const baseFat = round1(safePos(goals?.fatG ?? 65));
+  const baseFiber = round1(safePos(goals?.fiberG ?? 30));
+
+  const useTraining = Boolean(trainingDates && trainingDates.size > 0 && goals?.trainingDayCyclingEnabled);
+  let tdCal = baseCal, tdPro = basePro, tdCarbs = baseCarbs, tdFat = baseFat, tdFiber = baseFiber;
+  if (useTraining) {
+    const tg = resolveGoalsForDate(goals, endDate, { isTrainingDay: true });
+    tdCal = Math.round(safePos(tg.dailyCalories ?? 2000));
+    tdPro = round1(safePos(tg.proteinG ?? 150));
+    tdCarbs = round1(safePos(tg.carbsG ?? 200));
+    tdFat = round1(safePos(tg.fatG ?? 65));
+    tdFiber = round1(safePos(tg.fiberG ?? 30));
+  }
+
+  const useCycling = Boolean(goals?.weeklyCyclingEnabled && goals?.weeklySchedule);
+  let weekCal: Int32Array | null = null;
+  let weekPro: Float64Array | null = null;
+  let weekCarbs: Float64Array | null = null;
+  let weekFat: Float64Array | null = null;
+  let weekFiber: Float64Array | null = null;
+  if (useCycling) {
+    weekCal = new Int32Array(7);
+    weekPro = new Float64Array(7);
+    weekCarbs = new Float64Array(7);
+    weekFat = new Float64Array(7);
+    weekFiber = new Float64Array(7);
+    const sched = goals.weeklySchedule!;
+    for (let dow = 0; dow < 7; dow++) {
+      const row = sched[ANALYTICS_WEEKDAY_FROM_DOW[dow]];
+      if (row) {
+        weekCal[dow] = Math.round(safePos(Number.isFinite(row.calories) ? row.calories : (goals.dailyCalories ?? 2000)));
+        weekPro[dow] = round1(safePos(Number.isFinite(row.proteinG) ? row.proteinG : (goals.proteinG ?? 150)));
+        weekCarbs[dow] = round1(safePos(Number.isFinite(row.carbsG) ? row.carbsG : (goals.carbsG ?? 200)));
+        weekFat[dow] = round1(safePos(Number.isFinite(row.fatG) ? row.fatG : (goals.fatG ?? 65)));
+        weekFiber[dow] = round1(safePos(Number.isFinite(row.fiberG) ? row.fiberG : (goals.fiberG ?? 30)));
+      } else {
+        weekCal[dow] = baseCal;
+        weekPro[dow] = basePro;
+        weekCarbs[dow] = baseCarbs;
+        weekFat[dow] = baseFat;
+        weekFiber[dow] = baseFiber;
+      }
+    }
+  }
+
+  let fallbackTarget: { cal: number; pro: number; carbs: number; fat: number; fiber: number } | null = null;
+  if (startMs === null && useCycling) {
+    const fg = resolveGoalsForDate(goals, endDate, { isTrainingDay: false });
+    fallbackTarget = {
+      cal: Math.round(safePos(fg.dailyCalories ?? 2000)),
+      pro: round1(safePos(fg.proteinG ?? 150)),
+      carbs: round1(safePos(fg.carbsG ?? 200)),
+      fat: round1(safePos(fg.fatG ?? 65)),
+      fiber: round1(safePos(fg.fiberG ?? 30)),
+    };
+  }
+
   const days = new Array<RangeDay>(rangeDays);
   let loggedCount = 0;
   let sumCal = 0;
@@ -125,28 +227,74 @@ export function computeRangeAnalytics(
   let last7TargetCal = 0;
   let netBalance = 0;
   const last7Start = Math.max(0, rangeDays - 7);
+  const useFastStep = startMs !== null && curY >= 1000 && curY <= 9998;
 
   for (let idx = 0; idx < rangeDays; idx++) {
-    const offset = idx - (rangeDays - 1);
-    const date =
-      endMs !== null ? new Date(endMs + offset * 86_400_000).toISOString().slice(0, 10) : endDate;
+    let date: string;
+    let dow = curDow;
+    if (useFastStep) {
+      date = formatYmd(curY, curM, curD);
+      curD++;
+      if (curD > daysInMonthGregorian(curY, curM)) {
+        curD = 1;
+        curM++;
+        if (curM > 12) {
+          curM = 1;
+          curY++;
+        }
+      }
+      curDow = curDow === 6 ? 0 : curDow + 1;
+    } else if (endMs !== null) {
+      const offset = idx - (rangeDays - 1);
+      const dt = new Date(endMs + offset * 86_400_000);
+      date = dt.toISOString().slice(0, 10);
+      dow = dt.getUTCDay();
+    } else {
+      date = endDate;
+    }
+
     const acc = dayTotals.get(date);
     const isLogged = acc !== undefined;
-    const g = resolveGoalsForDate(goals, date, {
-      isTrainingDay: trainingDates ? trainingDates.has(date) : false,
-    });
+
+    let targetCalories: number;
+    let targetProtein: number;
+    let targetCarbs: number;
+    let targetFat: number;
+    let targetFiber: number;
+
+    if (useTraining && trainingDates!.has(date)) {
+      targetCalories = tdCal;
+      targetProtein = tdPro;
+      targetCarbs = tdCarbs;
+      targetFat = tdFat;
+      targetFiber = tdFiber;
+    } else if (useCycling) {
+      if (startMs !== null) {
+        targetCalories = weekCal![dow];
+        targetProtein = weekPro![dow];
+        targetCarbs = weekCarbs![dow];
+        targetFat = weekFat![dow];
+        targetFiber = weekFiber![dow];
+      } else {
+        targetCalories = fallbackTarget!.cal;
+        targetProtein = fallbackTarget!.pro;
+        targetCarbs = fallbackTarget!.carbs;
+        targetFat = fallbackTarget!.fat;
+        targetFiber = fallbackTarget!.fiber;
+      }
+    } else {
+      targetCalories = baseCal;
+      targetProtein = basePro;
+      targetCarbs = baseCarbs;
+      targetFat = baseFat;
+      targetFiber = baseFiber;
+    }
 
     const calories = isLogged ? Math.round(acc[0]) : 0;
     const protein = isLogged ? round1(acc[1]) : 0;
     const carbs = isLogged ? round1(acc[2]) : 0;
     const fat = isLogged ? round1(acc[3]) : 0;
     const fiber = isLogged ? round1(acc[4]) : 0;
-
-    const targetCalories = Math.round(safePos(g.dailyCalories ?? 2000));
-    const targetProtein = round1(safePos(g.proteinG ?? 150));
-    const targetCarbs = round1(safePos(g.carbsG ?? 200));
-    const targetFat = round1(safePos(g.fatG ?? 65));
-    const targetFiber = round1(safePos(g.fiberG ?? 30));
 
     days[idx] = {
       date,

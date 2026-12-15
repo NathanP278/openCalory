@@ -106,8 +106,37 @@ export function computeRecentEntries(
   return results;
 }
 
+const SH_MONTH_DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 function parseIsoDateMs(isoDate: string | undefined): number | null {
   if (!isoDate || typeof isoDate !== 'string') return null;
+  if (isoDate.length === 10 && isoDate.charCodeAt(4) === 45 && isoDate.charCodeAt(7) === 45) {
+    const y0 = isoDate.charCodeAt(0) - 48, y1 = isoDate.charCodeAt(1) - 48;
+    const y2 = isoDate.charCodeAt(2) - 48, y3 = isoDate.charCodeAt(3) - 48;
+    const m0 = isoDate.charCodeAt(5) - 48, m1 = isoDate.charCodeAt(6) - 48;
+    const d0 = isoDate.charCodeAt(8) - 48, d1 = isoDate.charCodeAt(9) - 48;
+    if (
+      (y0 | y1 | y2 | y3 | m0 | m1 | d0 | d1) >= 0 &&
+      y0 <= 9 && y1 <= 9 && y2 <= 9 && y3 <= 9 &&
+      m0 <= 9 && m1 <= 9 && d0 <= 9 && d1 <= 9
+    ) {
+      const y = y0 * 1000 + y1 * 100 + y2 * 10 + y3;
+      const m = m0 * 10 + m1;
+      const d = d0 * 10 + d1;
+      if (y >= 100 && m >= 1 && m <= 12 && d >= 1) {
+        const maxD = m === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 29 : SH_MONTH_DAYS[m];
+        if (d <= maxD) {
+          // Howard Hinnant civil-to-days formula (exact UTC midnight epoch days)
+          const yr = m <= 2 ? y - 1 : y;
+          const era = Math.floor(yr / 400);
+          const yoe = yr - era * 400;
+          const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+          const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+          return (era * 146097 + doe - 719468) * 86_400_000;
+        }
+      }
+    }
+  }
   const parts = isoDate.split('-').map(Number);
   return parts.length === 3 && !parts.some(isNaN) ? Date.UTC(parts[0], parts[1] - 1, parts[2]) : null;
 }

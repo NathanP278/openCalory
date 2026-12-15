@@ -169,6 +169,46 @@ function computeMetric(
   };
 }
 
+const STD_MICRO_KEYS = [
+  ...Object.keys(DEFAULT_RDA_MICROS),
+  ...Object.keys(EXTENDED_NUTRIENT_METADATA),
+];
+const STD_MICRO_COUNT = STD_MICRO_KEYS.length;
+const STD_MICRO_INDEX = new Map<string, number>(STD_MICRO_KEYS.map((k, i) => [k, i]));
+const STD_MICRO_META: MicronutrientMeta[] = STD_MICRO_KEYS.map((k) => getMicronutrientMeta(k));
+const STD_MICRO_DEFAULTS = new Float64Array(
+  STD_MICRO_KEYS.map((k) => DEFAULT_RDA_MICROS[k] ?? DEFAULT_EXTENDED_TARGETS[k] ?? 0)
+);
+const stdMicroScratch = new Float64Array(STD_MICRO_COUNT);
+
+function buildMicroMetricDirect(meta: MicronutrientMeta, rawConsumed: number, rawTarget: number): MicroMetric {
+  const safeC = typeof rawConsumed === 'number' && Number.isFinite(rawConsumed) && rawConsumed > 0 ? rawConsumed : 0;
+  const safeT = typeof rawTarget === 'number' && Number.isFinite(rawTarget) && rawTarget > 0 ? rawTarget : 0;
+  const consumed = Math.round(safeC * 10) / 10;
+  const target = Math.round(safeT * 10) / 10;
+  const delta = Math.round((consumed - target) * 10) / 10;
+  const rem = Math.round((target - consumed) * 10) / 10;
+  const remaining = rem > 0 ? rem : 0;
+  const rawPercent = target > 0 ? Math.round((consumed / target) * 100) : 0;
+  const percent = rawPercent > 100 ? 100 : rawPercent < 0 ? 0 : rawPercent;
+  const overTarget = consumed > target;
+  const status: AdherenceStatus = overTarget ? 'over' : target > 0 && consumed >= target * 0.9 ? 'near' : 'under';
+  return {
+    key: meta.key,
+    name: meta.name,
+    unit: meta.unit,
+    category: meta.category,
+    consumed,
+    target,
+    remaining,
+    delta,
+    percent,
+    rawPercent,
+    status,
+    overTarget,
+  };
+}
+
 /**
  * Aggregates daily logs against user targets into non-punitive, adherence-neutral metrics.
  */
@@ -183,30 +223,37 @@ export function aggregateDailySummary(
   let totalCarbs = 0;
   let totalFat = 0;
   let totalFiber = 0;
-  const microsSum: Record<string, number> = {};
+  stdMicroScratch.fill(0);
+  let extraMicrosSum: Record<string, number> | null = null;
 
-  // Initialize all standard RDA and extended micro sums to 0
-  for (const key of Object.keys(DEFAULT_RDA_MICROS)) {
-    microsSum[key] = 0;
-  }
-  for (const key of Object.keys(EXTENDED_NUTRIENT_METADATA)) {
-    microsSum[key] = 0;
-  }
-
-  for (const entry of safeLogs) {
-    const snap = entry?.nutritionSnapshot;
+  for (let i = 0; i < safeLogs.length; i++) {
+    const snap = safeLogs[i]?.nutritionSnapshot;
     if (!snap) continue;
 
-    totalCalories += safeNum(snap.calories);
-    totalProtein += safeNum(snap.protein);
-    totalCarbs += safeNum(snap.carbs);
-    totalFat += safeNum(snap.fat);
-    totalFiber += safeNum(snap.fiber);
+    const c = snap.calories;
+    if (typeof c === 'number' && Number.isFinite(c) && c > 0) totalCalories += c;
+    const p = snap.protein;
+    if (typeof p === 'number' && Number.isFinite(p) && p > 0) totalProtein += p;
+    const cb = snap.carbs;
+    if (typeof cb === 'number' && Number.isFinite(cb) && cb > 0) totalCarbs += cb;
+    const f = snap.fat;
+    if (typeof f === 'number' && Number.isFinite(f) && f > 0) totalFat += f;
+    const fb = snap.fiber;
+    if (typeof fb === 'number' && Number.isFinite(fb) && fb > 0) totalFiber += fb;
 
-    if (snap.micros && typeof snap.micros === 'object') {
-      for (const [k, v] of Object.entries(snap.micros)) {
-        if (v !== undefined) {
-          microsSum[k] = (microsSum[k] ?? 0) + safeNum(v);
+    const m = snap.micros;
+    if (m && typeof m === 'object') {
+      for (const k in m) {
+        if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
+        const v = m[k];
+        if (v === undefined) continue;
+        const sv = typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
+        const idx = STD_MICRO_INDEX.get(k);
+        if (idx !== undefined) {
+          stdMicroScratch[idx] += sv;
+        } else {
+          if (!extraMicrosSum) extraMicrosSum = {};
+          extraMicrosSum[k] = (extraMicrosSum[k] ?? 0) + sv;
         }
       }
     }
@@ -226,33 +273,29 @@ export function aggregateDailySummary(
   const fatMetric = computeMetric(totalFat, targetFat, false);
   const fiberMetric = computeMetric(totalFiber, targetFiber, false);
 
-  // Micronutrients collection: standard 12 RDA + 6 extended nutrients plus any extras in targets or logs
-  const allMicroKeys = new Set<string>([
-    ...Object.keys(DEFAULT_RDA_MICROS),
-    ...Object.keys(EXTENDED_NUTRIENT_METADATA),
-    ...Object.keys(microTargets ?? {}),
-    ...Object.keys(microsSum),
-  ]);
-
   const micros: Record<string, MicroMetric> = {};
+  for (let i = 0; i < STD_MICRO_COUNT; i++) {
+    const key = STD_MICRO_KEYS[i];
+    const targetVal = microTargets?.[key];
+    const target = targetVal !== undefined ? targetVal : STD_MICRO_DEFAULTS[i];
+    micros[key] = buildMicroMetricDirect(STD_MICRO_META[i], stdMicroScratch[i], target);
+  }
 
-  for (const key of allMicroKeys) {
-    const meta = getMicronutrientMeta(key);
-    const consumed = microsSum[key] ?? 0;
-    const target =
-      microTargets?.[key] ??
-      DEFAULT_RDA_MICROS[key] ??
-      DEFAULT_EXTENDED_TARGETS[key] ??
-      0;
-    const metric = computeMetric(consumed, target, false);
-
-    micros[key] = {
-      key,
-      name: meta.name,
-      unit: meta.unit,
-      category: meta.category,
-      ...metric,
-    };
+  if (microTargets && microTargets !== DEFAULT_RDA_MICROS) {
+    for (const key in microTargets) {
+      if (!Object.prototype.hasOwnProperty.call(microTargets, key) || STD_MICRO_INDEX.has(key)) continue;
+      const meta = getMicronutrientMeta(key);
+      const consumed = extraMicrosSum?.[key] ?? 0;
+      const target = microTargets[key] ?? 0;
+      micros[key] = buildMicroMetricDirect(meta, consumed, target);
+    }
+  }
+  if (extraMicrosSum) {
+    for (const key in extraMicrosSum) {
+      if (!Object.prototype.hasOwnProperty.call(extraMicrosSum, key) || key in micros) continue;
+      const meta = getMicronutrientMeta(key);
+      micros[key] = buildMicroMetricDirect(meta, extraMicrosSum[key], 0);
+    }
   }
 
   const netCarbsG = Math.max(0, round1(carbsMetric.consumed - fiberMetric.consumed));

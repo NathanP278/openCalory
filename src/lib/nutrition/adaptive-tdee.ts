@@ -56,8 +56,34 @@ const isFiniteNum = (v: unknown): v is number => typeof v === 'number' && Number
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const roundTo10 = (v: number) => Math.round(v / 10) * 10;
 
+const TDEE_MONTH_DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 function parseIsoDay(date: string): number | null {
   if (typeof date !== 'string' || date.length !== 10 || date.charCodeAt(4) !== 45 || date.charCodeAt(7) !== 45) return null;
+  const y0 = date.charCodeAt(0) - 48, y1 = date.charCodeAt(1) - 48;
+  const y2 = date.charCodeAt(2) - 48, y3 = date.charCodeAt(3) - 48;
+  const m0 = date.charCodeAt(5) - 48, m1 = date.charCodeAt(6) - 48;
+  const d0 = date.charCodeAt(8) - 48, d1 = date.charCodeAt(9) - 48;
+  if (
+    (y0 | y1 | y2 | y3 | m0 | m1 | d0 | d1) >= 0 &&
+    y0 <= 9 && y1 <= 9 && y2 <= 9 && y3 <= 9 &&
+    m0 <= 9 && m1 <= 9 && d0 <= 9 && d1 <= 9
+  ) {
+    const y = y0 * 1000 + y1 * 100 + y2 * 10 + y3;
+    const m = m0 * 10 + m1;
+    const d = d0 * 10 + d1;
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const maxD = m === 2 && ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 29 : TDEE_MONTH_DAYS[m];
+    if (y >= 100 && d <= maxD) {
+      const yr = m <= 2 ? y - 1 : y;
+      const era = Math.floor(yr / 400);
+      const yoe = yr - era * 400;
+      const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+      const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+      return era * 146097 + doe - 719468;
+    }
+    return Math.floor(Date.UTC(y, m - 1, d) / MS_PER_DAY);
+  }
   const y = Number(date.slice(0, 4));
   const m = Number(date.slice(5, 7));
   const d = Number(date.slice(8, 10));
