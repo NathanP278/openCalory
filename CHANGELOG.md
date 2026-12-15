@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.4.6] - 2026-12-15
+
+### Added
+- **Deterministic Performance Benchmark Suite (`fast.toml` & `scripts/bench/`)**:
+  - Added reproducible benchmark workloads covering live 130,362-food catalog search (`catalog-search`), food normalization/deduplication/import pipelines (`food-pipeline`), nutrition analytics/TDEE/CSV export (`nutrition-engine`), and central SQLite sync (`server-sync`), wired for Fast Anything V3 profiling and per-call replay verification.
+
+### Changed
+- **Food Catalog Search, SQLite, Rust-WASM & OPFS Worker Overhaul**:
+  - Upgraded `src/lib/foods/server-catalog.ts` to use Node's built-in synchronous `node:sqlite` (`DatabaseSync`) with pre-compiled prepared statements (transparently falling back to `@libsql/client`), two-stage lightweight FTS5 candidate hydration (skipping JSON blobs for discarded candidates), and bounded LRU caches for FTS5 candidate lists and hydrated `FoodItem`s by `rowid` (**3.91×** verified end-to-end speedup with **25.8%** lower peak memory; **4.12 ms** cold median and **5.3 µs** warm median across 20 real queries).
+  - Applied the same two-stage lightweight candidate fetch and `rowid`/candidate LRU caching to the browser OPFS SQLite-WASM worker (`src/lib/foods/catalog-worker.ts`) and added `'{}'`/`'[]'` fast paths + single-pass alias parsing in `src/lib/foods/catalog-schema.ts`.
+  - Optimized the Rust-WASM FTS5 ranker (`tools/fts-ranker/src/lib.rs`, rebuilt `public/wasm/fts-ranker.wasm`) with `O(N + K log K)` partial selection (`select_nth_unstable_by` + deterministic tie-breaking with full `NaN` comparator parity), prefix/suffix-trimmed width-5 banded Damerau-Levenshtein, linear query-token checks without `HashSet` hashing, ASCII byte-buffer normalization, and short-circuited alias/brand scans; added 4× unrolled ASCII copy and cached `Uint32Array` output view in `src/lib/foods/fts-ranker-wasm.ts`.
+- **Food Matching, Deduplication, Normalization & Import Pipeline**:
+  - Added prefix/suffix trimming and width-5 diagonal banding to `damerauLevenshteinCore` (`src/lib/foods/fts-query.ts`), plus banded edit distance and bounded two-level `(queryToken -> token)` LRU memoization in `src/lib/foods/staples-search.ts`.
+  - Replaced linear scans across 40 portion rules (`src/lib/foods/portion-enrichment.ts`) and 35 multilingual alias rules (`src/lib/foods/name-normalizer.ts`) with single-pass word scanners dispatching via `Map` + 64-bit bitmasks, alongside allocation-free `titleCaseSegment`, `cleanFoodDisplayName`, `tokenizeNormalized`, `singularizeToken`, `buildCanonicalFoodKey`, `dedup.ts` priority/prep helpers, and fast structural validation in `parseFoodJson` (`src/lib/foods/csv-food-parser.ts`).
+- **Nutrition Engine, Central DB Sync & React Hot Paths**:
+  - Eliminated per-day `Date` formatting and `UserGoals` object cloning in `computeRangeAnalytics`, pre-computed standard micronutrient metadata with `Float64Array` accumulation in `aggregateDailySummary`, replaced `Object.entries` + closure allocations in `scaleNutrition`, and replaced `.split('-')` / `Date.UTC` with charCode + Hinnant civil-to-days integer math across `parseIsoDay`, `parseIsoDateMs`, and `getWeekdayKey`.
+  - Optimized `buildFoodLogsCsv` and `escapeCsvCell` (`src/lib/db/csv-export.ts`) with charCode escaping, pre-sorted fast path, and day-prefix cached ISO timestamp formatting; updated `syncCentralTables` (`src/lib/db/server-db.ts`) to eliminate double Zod validation, diff-skip unchanged rows/tombstones, and short-circuit no-op merge syncs (**1.58×** verified speedup with **29.7%** lower peak memory).
+  - Removed redundant double deduplication on offline/catalog keystrokes in `FoodSearchDrawer`, replaced weekly log cloning with single-pass accumulation in `computeRollingWeeklySummary`, and replaced per-render `toLocaleDateString` calls on Dashboard with zero-allocation Sakamoto lookup tables.
+
 ## [v0.4.5] - 2026-12-15
 
 ### Changed
