@@ -59,32 +59,55 @@ const FALLBACK_GOALS: UserGoals = {
 const EMPTY_SUBSCRIBE = () => () => {};
 
 function computeRollingWeeklySummary(logs: FoodLogEntry[], goals: UserGoals) {
-  const loggedDays = new Set(logs.map((l) => l.date)).size;
+  const n = logs.length;
+  if (n === 0) return aggregateDailySummary(logs, goals);
+  const dates = new Set<string>();
+  for (let i = 0; i < n; i++) dates.add(logs[i].date);
+  const loggedDays = dates.size;
   if (loggedDays <= 1) return aggregateDailySummary(logs, goals);
+
   const factor = 1 / loggedDays;
-  return aggregateDailySummary(
-    logs.map((l) => {
-      const snap = l.nutritionSnapshot;
-      const scaledMicros: Record<string, number> = {};
-      if (snap?.micros) {
-        for (const [k, v] of Object.entries(snap.micros)) {
-          if (typeof v === 'number' && Number.isFinite(v)) scaledMicros[k] = v * factor;
-        }
+  let calories = 0, protein = 0, carbs = 0, fat = 0, fiber = 0;
+  const micros: Record<string, number> = {};
+  for (let i = 0; i < n; i++) {
+    const snap = logs[i].nutritionSnapshot;
+    if (!snap) continue;
+    if (typeof snap.calories === 'number' && Number.isFinite(snap.calories) && snap.calories > 0) calories += snap.calories;
+    if (typeof snap.protein === 'number' && Number.isFinite(snap.protein) && snap.protein > 0) protein += snap.protein;
+    if (typeof snap.carbs === 'number' && Number.isFinite(snap.carbs) && snap.carbs > 0) carbs += snap.carbs;
+    if (typeof snap.fat === 'number' && Number.isFinite(snap.fat) && snap.fat > 0) fat += snap.fat;
+    if (typeof snap.fiber === 'number' && Number.isFinite(snap.fiber) && snap.fiber > 0) fiber += snap.fiber;
+    const m = snap.micros;
+    if (m) {
+      for (const k in m) {
+        if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
+        const v = m[k];
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) micros[k] = (micros[k] ?? 0) + v;
       }
-      return {
-        ...l,
-        nutritionSnapshot: {
-          calories: (snap?.calories ?? 0) * factor,
-          protein: (snap?.protein ?? 0) * factor,
-          carbs: (snap?.carbs ?? 0) * factor,
-          fat: (snap?.fat ?? 0) * factor,
-          fiber: (snap?.fiber ?? 0) * factor,
-          micros: scaledMicros,
-        },
-      };
-    }),
-    goals
-  );
+    }
+  }
+  for (const k in micros) micros[k] *= factor;
+  const synthetic: FoodLogEntry = {
+    id: 'weekly-avg',
+    date: logs[0].date,
+    foodId: 'weekly-avg',
+    name: 'Weekly Average',
+    source: 'quick_add',
+    amount: 1,
+    unit: 'day',
+    nutritionSnapshot: {
+      calories: calories * factor,
+      protein: protein * factor,
+      carbs: carbs * factor,
+      fat: fat * factor,
+      fiber: fiber * factor,
+      micros,
+    },
+    createdAt: 0,
+  };
+  const summary = aggregateDailySummary([synthetic], goals);
+  summary.logsCount = n;
+  return summary;
 }
 
 const formatSignedKcal = (val: number): string => {

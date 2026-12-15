@@ -48,44 +48,83 @@ const FALLBACK_GOALS: UserGoals = {
 
 const nowMs = () => Date.now();
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+const NARROW_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
+const SAKAMOTO_T = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] as const;
+
+function dayOfWeekYmd(y: number, m: number, d: number): number {
+  const sy = m < 3 ? y - 1 : y;
+  return (((sy + (sy >> 2) - Math.floor(sy / 100) + Math.floor(sy / 400) + SAKAMOTO_T[m - 1] + d) % 7) + 7) % 7;
+}
+
 function formatUpperHeaderDate(iso: string): { shortLabel: string; fullLabel: string; isToday: boolean } {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dateObj = new Date(y, m - 1, d);
+  const y = Number(iso.slice(0, 4));
+  const m = Number(iso.slice(5, 7));
+  const d = Number(iso.slice(8, 10));
+  const dow = dayOfWeekYmd(y, m, d);
   const isToday = iso === getTodayIsoDate();
-  const shortMonth = dateObj.toLocaleDateString('en-US', { month: 'short' });
-  const shortDay = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+  const shortMonth = SHORT_MONTHS[m - 1] ?? '';
+  const longMonth = LONG_MONTHS[m - 1] ?? '';
   return {
-    shortLabel: isToday ? `Today, ${shortMonth} ${d}` : `${shortDay}, ${shortMonth} ${d}`,
-    fullLabel: dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+    shortLabel: isToday ? `Today, ${shortMonth} ${d}` : `${SHORT_WEEKDAYS[dow]}, ${shortMonth} ${d}`,
+    fullLabel: `${LONG_WEEKDAYS[dow]}, ${longMonth} ${d}`,
     isToday,
   };
 }
 
 function computeRollingWeeklySummary(logs: FoodLogEntry[], goals: UserGoals) {
-  const loggedDays = new Set(logs.map((l) => l.date)).size;
+  const n = logs.length;
+  if (n === 0) return aggregateDailySummary(logs, goals);
+  const dates = new Set<string>();
+  for (let i = 0; i < n; i++) dates.add(logs[i].date);
+  const loggedDays = dates.size;
   if (loggedDays <= 1) return aggregateDailySummary(logs, goals);
+
   const factor = 1 / loggedDays;
-  const scaled: FoodLogEntry[] = logs.map((l) => {
-    const snap = l.nutritionSnapshot;
-    const scaledMicros: Record<string, number> = {};
-    if (snap?.micros) {
-      for (const [k, v] of Object.entries(snap.micros)) {
-        if (typeof v === 'number' && Number.isFinite(v)) scaledMicros[k] = v * factor;
+  let calories = 0, protein = 0, carbs = 0, fat = 0, fiber = 0;
+  const micros: Record<string, number> = {};
+  for (let i = 0; i < n; i++) {
+    const snap = logs[i].nutritionSnapshot;
+    if (!snap) continue;
+    if (typeof snap.calories === 'number' && Number.isFinite(snap.calories) && snap.calories > 0) calories += snap.calories;
+    if (typeof snap.protein === 'number' && Number.isFinite(snap.protein) && snap.protein > 0) protein += snap.protein;
+    if (typeof snap.carbs === 'number' && Number.isFinite(snap.carbs) && snap.carbs > 0) carbs += snap.carbs;
+    if (typeof snap.fat === 'number' && Number.isFinite(snap.fat) && snap.fat > 0) fat += snap.fat;
+    if (typeof snap.fiber === 'number' && Number.isFinite(snap.fiber) && snap.fiber > 0) fiber += snap.fiber;
+    const m = snap.micros;
+    if (m) {
+      for (const k in m) {
+        if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
+        const v = m[k];
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) micros[k] = (micros[k] ?? 0) + v;
       }
     }
-    return {
-      ...l,
-      nutritionSnapshot: {
-        calories: (snap?.calories ?? 0) * factor,
-        protein: (snap?.protein ?? 0) * factor,
-        carbs: (snap?.carbs ?? 0) * factor,
-        fat: (snap?.fat ?? 0) * factor,
-        fiber: (snap?.fiber ?? 0) * factor,
-        micros: scaledMicros,
-      },
-    };
-  });
-  return aggregateDailySummary(scaled, goals);
+  }
+  for (const k in micros) micros[k] *= factor;
+  const synthetic: FoodLogEntry = {
+    id: 'weekly-avg',
+    date: logs[0].date,
+    foodId: 'weekly-avg',
+    name: 'Weekly Average',
+    source: 'quick_add',
+    amount: 1,
+    unit: 'day',
+    nutritionSnapshot: {
+      calories: calories * factor,
+      protein: protein * factor,
+      carbs: carbs * factor,
+      fat: fat * factor,
+      fiber: fiber * factor,
+      micros,
+    },
+    createdAt: 0,
+  };
+  const summary = aggregateDailySummary([synthetic], goals);
+  summary.logsCount = n;
+  return summary;
 }
 
 export default function HomePage() {
@@ -182,7 +221,7 @@ export default function HomePage() {
       const iso = offsetIsoDate(activeDate, i);
       const dayEntries = logsByDate.get(iso) ?? [];
       const dayGoals = resolveGoalsForDate(activeGoals, iso, { isTrainingDay: trainingDaysByDate.has(iso) });
-      const [y, m, d] = iso.split('-').map(Number);
+      const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), d = Number(iso.slice(8, 10));
       let cal = 0, pro = 0, fat = 0, carbs = 0;
       for (const e of dayEntries) {
         cal += Number(e.nutritionSnapshot?.calories) || 0;
@@ -192,7 +231,7 @@ export default function HomePage() {
       }
       days.push({
         date: iso,
-        dayLetter: new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'narrow' }).toUpperCase(),
+        dayLetter: NARROW_WEEKDAYS[dayOfWeekYmd(y, m, d)],
         calories: Math.round(cal),
         protein: Math.round(pro),
         fat: Math.round(fat),

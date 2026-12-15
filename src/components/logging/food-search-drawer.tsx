@@ -389,13 +389,18 @@ function FoodSearchContent({
     return map;
   }, [recentEntries]);
 
+  const dedupedCachedFoods = useMemo(
+    () => deduplicateSearchResults(cachedFoods, legacyAliasMap),
+    [cachedFoods, legacyAliasMap]
+  );
+
   const displayedEntries = useMemo((): SearchableEntry[] => {
     const trimmed = query.trim();
     if (!trimmed) {
       if (activeTab === 'frequent') return frequentEntries;
       if (activeTab === 'pinned') return pinnedEntries;
       const seenFoodIds = new Set(recentEntries.filter((r) => r.kind === 'food').map((r) => r.food.id));
-      const fallbackLocal = deduplicateSearchResults(cachedFoods, legacyAliasMap)
+      const fallbackLocal = dedupedCachedFoods
         .filter((f) => !seenFoodIds.has(f.id) && !seenFoodIds.has(legacyAliasMap.get(f.id) ?? f.id))
         .slice(0, 40)
         .map((food) => ({ kind: 'food' as const, food }));
@@ -403,17 +408,18 @@ function FoodSearchContent({
     }
 
     const matchingRecipes = searchCustomRecipes(customRecipes, trimmed, 12);
-    const combinedFoods = deduplicateSearchResults(
-      [...localMergedFoods, ...(onlineSearchEnabled ? onlineResults : [])],
-      legacyAliasMap
-    ).slice(0, 48);
+    // Avoid redundant second deduplication pass when onlineResults is empty (the common offline/catalog case)
+    const combinedFoods =
+      onlineSearchEnabled && onlineResults.length > 0
+        ? deduplicateSearchResults([...localMergedFoods, ...onlineResults], legacyAliasMap).slice(0, 48)
+        : localMergedFoods.slice(0, 48);
 
     return [
       ...matchingRecipes.map((recipe) => ({ kind: 'recipe' as const, recipe, ...(lastPortionMap.get(`recipe:${recipe.id}`) ?? {}) })),
       ...combinedFoods.map((food) => ({ kind: 'food' as const, food, ...(lastPortionMap.get(`food:${food.id}`) ?? {}) })),
     ];
   }, [
-    query, activeTab, frequentEntries, pinnedEntries, recentEntries, cachedFoods,
+    query, activeTab, frequentEntries, pinnedEntries, recentEntries, dedupedCachedFoods,
     customRecipes, localMergedFoods, onlineResults, onlineSearchEnabled, legacyAliasMap, lastPortionMap,
   ]);
 
