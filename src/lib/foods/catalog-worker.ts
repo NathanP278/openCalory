@@ -3,7 +3,6 @@ import { catalogRowToFoodItem, type CatalogManifest } from '@/lib/foods/catalog-
 import { normalizeBarcode } from '@/lib/foods/dedup';
 import {
   buildFtsMatchPlan,
-  FTS_CANDIDATE_QUERY_SQL,
   ftsInnerCandidateLimit,
   rankCandidates,
   rowRecordToCatalogFoodRow,
@@ -273,18 +272,112 @@ export async function syncCatalogToOpfs(options: SyncCatalogOptions): Promise<Sy
 
 const getSahPoolDbName = (sha256: string) => `/food-catalog-${sha256.replace(/[^a-f0-9]/gi, '').slice(0, 16) || 'active'}.db`;
 
+const FTS_WORKER_CANDIDATE_LITE_SQL = `WITH top_ids AS (
+  SELECT rowid, bm25(foods_fts, 10.0, 5.0, 4.0, 1.0) AS fts_bm25
+  FROM foods_fts
+  WHERE foods_fts MATCH ?
+  ORDER BY fts_bm25 ASC
+  LIMIT ?
+)
+SELECT f.rowid, f.id, f.name, f.brand, f.aliases, f.region, f.accuracy_tier, f.search_rank, t.fts_bm25
+FROM top_ids t
+JOIN foods f ON f.rowid = t.rowid
+ORDER BY (t.fts_bm25 - (f.search_rank * 0.05) + (f.accuracy_tier * 1.2)) ASC
+LIMIT ?`;
+
 const WORKER_SEARCH_CACHE_MAX = 128;
+const WORKER_CANDIDATE_CACHE_MAX = 128;
+const WORKER_FOOD_ITEM_CACHE_MAX = 512;
 const workerSearchCache = new Map<string, FoodItem[]>();
+const workerCandidateCache = new Map<string, CandidateRow[]>();
+const workerFoodItemByRowid = new Map<number, FoodItem>();
+
+function toWorkerLiteCandidate(r: Record<string, SqlValue>): CandidateRow {
+  return {
+    bm25: Number(r.fts_bm25 ?? 0),
+    row: {
+      rowid: Number(r.rowid ?? 0),
+      id: String(r.id ?? ''),
+      barcode: null,
+      source: 'catalog',
+      accuracy_tier: Number(r.accuracy_tier ?? 4),
+      region: String(r.region ?? 'GLOBAL'),
+      category: '',
+      name: String(r.name ?? ''),
+      brand: String(r.brand ?? ''),
+      aliases: String(r.aliases ?? ''),
+      basis: 'per100g',
+      serving_size: 100,
+      serving_unit: 'g',
+      serving_weight_grams: null,
+      calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      fiber: 0,
+      micronutrients_json: '{}',
+      serving_options_json: '[]',
+      search_rank: Number(r.search_rank ?? 0),
+    },
+  };
+}
 
 function runFtsMatchQuery(db: Database, matchExpr: string, fetchLimit: number): CandidateRow[] {
   if (!matchExpr) return [];
   try {
-    return db
-      .selectObjects(FTS_CANDIDATE_QUERY_SQL, [matchExpr, ftsInnerCandidateLimit(fetchLimit), fetchLimit])
-      .map((r: Record<string, SqlValue>) => ({ row: rowRecordToCatalogFoodRow(r), bm25: Number(r.fts_bm25 ?? 0) }));
+    const rows = db.selectObjects(FTS_WORKER_CANDIDATE_LITE_SQL, [matchExpr, ftsInnerCandidateLimit(fetchLimit), fetchLimit]);
+    const out = new Array<CandidateRow>(rows.length);
+    for (let i = 0; i < rows.length; i++) out[i] = toWorkerLiteCandidate(rows[i]);
+    return out;
   } catch {
     return [];
   }
+}
+
+function hydrateWorkerRankedRows(db: Database, ranked: Array<{ rowid: number }>): FoodItem[] {
+  const n = ranked.length;
+  if (n === 0) return [];
+  const result = new Array<FoodItem>(n);
+  const missingIndices: number[] = [];
+  const missingRowids: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const rowid = ranked[i].rowid;
+    const cached = workerFoodItemByRowid.get(rowid);
+    if (cached) {
+      result[i] = cached;
+    } else {
+      missingIndices.push(i);
+      missingRowids.push(rowid);
+    }
+  }
+  if (missingRowids.length > 0) {
+    const placeholders = missingRowids.map(() => '?').join(', ');
+    const fullRows = db.selectObjects(`SELECT rowid, * FROM foods WHERE rowid IN (${placeholders})`, missingRowids);
+    const byRowid = new Map<number, FoodItem>();
+    for (let i = 0; i < fullRows.length; i++) {
+      const full = rowRecordToCatalogFoodRow(fullRows[i]);
+      const item = catalogRowToFoodItem(full);
+      if (workerFoodItemByRowid.size >= WORKER_FOOD_ITEM_CACHE_MAX) {
+        const oldest = workerFoodItemByRowid.keys().next().value;
+        if (oldest !== undefined) workerFoodItemByRowid.delete(oldest);
+      }
+      workerFoodItemByRowid.set(full.rowid, item);
+      byRowid.set(full.rowid, item);
+    }
+    for (let i = 0; i < missingRowids.length; i++) {
+      const item = byRowid.get(missingRowids[i]);
+      if (item) result[missingIndices[i]] = item;
+    }
+  }
+  let w = 0;
+  for (let i = 0; i < n; i++) {
+    if (result[i] !== undefined) {
+      if (w !== i) result[w] = result[i];
+      w++;
+    }
+  }
+  result.length = w;
+  return result;
 }
 
 function searchDb(db: Database, query: string, options?: { limit?: number; region?: string }): FoodItem[] {
@@ -292,7 +385,8 @@ function searchDb(db: Database, query: string, options?: { limit?: number; regio
   if (tokens.length === 0) return [];
 
   const limit = Math.max(1, Math.min(100, Math.round(options?.limit ?? 20)));
-  const cacheKey = `${tokens.join(' ')}|${limit}|${options?.region ? options.region.trim().toUpperCase() : ''}`;
+  const tokensKey = tokens.join(' ');
+  const cacheKey = `${tokensKey}|${limit}|${options?.region ? options.region.trim().toUpperCase() : ''}`;
   const cached = workerSearchCache.get(cacheKey);
   if (cached) {
     workerSearchCache.delete(cacheKey);
@@ -301,20 +395,33 @@ function searchDb(db: Database, query: string, options?: { limit?: number; regio
   }
 
   const fetchLimit = Math.max(limit * 5, 80);
-  const candidates = new Map<string, CandidateRow>();
-  const matchPlan = buildFtsMatchPlan(tokens);
+  const candKey = `${tokensKey}|${fetchLimit}`;
+  let candidateList = workerCandidateCache.get(candKey);
+  if (candidateList) {
+    workerCandidateCache.delete(candKey);
+    workerCandidateCache.set(candKey, candidateList);
+  } else {
+    const candidates = new Map<string, CandidateRow>();
+    const matchPlan = buildFtsMatchPlan(tokens);
 
-  for (let i = 0; i < matchPlan.length; i++) {
-    if (i > 0 && candidates.size >= 5) break;
-    for (const item of runFtsMatchQuery(db, matchPlan[i], fetchLimit)) {
-      const existing = candidates.get(item.row.id);
-      if (!existing || item.bm25 < existing.bm25) candidates.set(item.row.id, item);
+    for (let i = 0; i < matchPlan.length; i++) {
+      if (i > 0 && candidates.size >= 5) break;
+      for (const item of runFtsMatchQuery(db, matchPlan[i], fetchLimit)) {
+        const existing = candidates.get(item.row.id);
+        if (!existing || item.bm25 < existing.bm25) candidates.set(item.row.id, item);
+      }
     }
+    candidateList = Array.from(candidates.values());
+    if (workerCandidateCache.size >= WORKER_CANDIDATE_CACHE_MAX) {
+      const oldest = workerCandidateCache.keys().next().value;
+      if (oldest !== undefined) workerCandidateCache.delete(oldest);
+    }
+    workerCandidateCache.set(candKey, candidateList);
   }
-  if (candidates.size === 0) return [];
+  if (candidateList.length === 0) return [];
 
-  const result = rankCandidates(Array.from(candidates.values()), tokens, { limit, region: options?.region })
-    .map((row) => catalogRowToFoodItem(row));
+  const ranked = rankCandidates(candidateList, tokens, { limit, region: options?.region });
+  const result = hydrateWorkerRankedRows(db, ranked);
   if (workerSearchCache.size >= WORKER_SEARCH_CACHE_MAX) {
     const oldest = workerSearchCache.keys().next().value;
     if (oldest !== undefined) workerSearchCache.delete(oldest);
@@ -504,6 +611,8 @@ if (isDedicatedWorker) {
       activeDb = nextDb;
       activeDbFilename = nextDbName;
       workerSearchCache.clear();
+      workerCandidateCache.clear();
+      workerFoodItemByRowid.clear();
 
       if (prevDb && prevDb !== nextDb) { try { prevDb.close(); } catch { /* ignore */ } }
       if (prevName && prevName !== nextDbName) { try { currentPool.unlink(prevName); } catch { /* ignore */ } }
