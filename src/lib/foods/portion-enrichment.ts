@@ -121,13 +121,71 @@ const FALLBACK_PORTION_RULES: ReadonlyArray<FallbackRule> = [
   [/\bsugar\b/i, (u) => [buildOption('tbsp', 12.5, u), buildOption('tsp', 4.2, u)], /\b(free|sugar snap|cookie|donut)\b/i],
 ];
 
-const FALLBACK_PREFILTER_RE =
-  /\b(?:egg|rice|oat|butter|oil|margarine|ghee|honey|syrup|sauce|dressing|ketchup|mayo|mustard|vinegar|salsa|pesto|gravy|apple|banana|orange|mango|avocado|strawberr|blueberr|raspberr|blackberr|grape|potato|tomato|onion|carrot|spinach|lettuce|arugula|kale|broccoli|cauliflower|cabbage|green|asparagus|zucchini|cucumber|garlic|bread|toast|tortilla|wrap|pita|chicken|salmon|tilapia|cod|halibut|trout|mackerel|bangus|milkfish|fish|patty|patties|burger|sausage|hotdog|hot|frankfurter|longganisa|bacon|milk|juice|coffee|tea|soda|cola|water|broth|stock|smoothie|shake|beverage|drink|yogurt|yoghurt|cheese|whey|protein|casein|collagen|flour|sugar)/i;
-
 const isMetricOrImperialUnit = (unit: string): boolean => {
   const l = (unit || '').trim().toLowerCase();
   return l === 'g' || l === 'ml' || l === 'oz' || l === 'fl oz';
 };
+
+const FALLBACK_WORD_TO_RULES = new Map<string, number[]>();
+{
+  const add = (words: readonly string[], ruleIdx: number) => {
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const existing = FALLBACK_WORD_TO_RULES.get(w);
+      if (existing) {
+        if (!existing.includes(ruleIdx)) existing.push(ruleIdx);
+      } else {
+        FALLBACK_WORD_TO_RULES.set(w, [ruleIdx]);
+      }
+    }
+  };
+  add(['egg', 'eggs', 'eggwhite', 'eggwhites'], 0);
+  add(['egg', 'eggs', 'eggyolk', 'eggyolks'], 1);
+  add(['egg', 'eggs'], 2);
+  add(['rice'], 3);
+  add(['rice'], 4);
+  add(['oat', 'oats', 'oatmeal'], 5);
+  add(['oat', 'oats', 'oatmeal'], 6);
+  add(['butter'], 7);
+  add(['oil'], 8);
+  add(['butter', 'margarine', 'ghee'], 9);
+  add(['honey', 'syrup'], 10);
+  add(['sauce', 'dressing', 'ketchup', 'mayo', 'mayonnaise', 'mustard', 'vinegar', 'salsa', 'pesto', 'gravy'], 11);
+  add(['apple', 'apples'], 12);
+  add(['banana', 'bananas'], 13);
+  add(['orange', 'oranges'], 14);
+  add(['mango', 'mangoes'], 15);
+  add(['avocado', 'avocados'], 16);
+  add([
+    'strawberry', 'strawberries', 'strawberrs', 'strawberr',
+    'blueberry', 'blueberries', 'blueberrs', 'blueberr',
+    'raspberry', 'raspberries', 'raspberrs', 'raspberr',
+    'blackberry', 'blackberries', 'blackberrs', 'blackberr',
+    'grape', 'grapes', 'grapey', 'grapies',
+  ], 17);
+  add(['potato', 'potatoes'], 18);
+  add(['tomato', 'tomatoes'], 19);
+  add(['onion', 'onions'], 20);
+  add(['carrot', 'carrots'], 21);
+  add(['spinach', 'lettuce', 'arugula', 'kale'], 22);
+  add(['broccoli', 'cauliflower', 'cabbage', 'bean', 'asparagus', 'zucchini', 'cucumber'], 23);
+  add(['garlic'], 24);
+  add(['bread', 'toast'], 25);
+  add(['tortilla', 'wrap', 'pita'], 26);
+  add(['breast'], 27);
+  add(['thigh'], 28);
+  add(['salmon', 'tilapia', 'cod', 'halibut', 'trout', 'mackerel', 'bangus', 'milkfish', 'fish'], 29);
+  add(['patty', 'patties', 'burger'], 30);
+  add(['sausage', 'hotdog', 'dog', 'frankfurter', 'longganisa'], 31);
+  add(['bacon'], 32);
+  add(['milk', 'juice', 'coffee', 'tea', 'soda', 'cola', 'water', 'broth', 'stock', 'smoothie', 'shake', 'beverage', 'drink'], 33);
+  add(['yogurt', 'yoghurt', 'cheese'], 34);
+  add(['cheese'], 35);
+  add(['cheese'], 36);
+  add(['whey', 'powder', 'casein', 'collagen'], 37);
+  add(['flour'], 38);
+  add(['sugar'], 39);
+}
 
 /** Enriches serving options with household fallbacks plus metric (g/ml) and imperial (oz/fl oz). */
 export function enrichServingOptions(input: {
@@ -136,42 +194,110 @@ export function enrichServingOptions(input: {
 }): FoodServingOption[] {
   const isLiquid = input.basis === 'per100ml';
   const baseUnit: 'g' | 'ml' = isLiquid ? 'ml' : 'g';
-  const household: FoodServingOption[] = [];
-  const seenIds = new Set<string>();
+  const result: FoodServingOption[] = [];
+  let seenIds: Set<string> | null = null;
 
-  const pushHousehold = (opt: FoodServingOption) => {
-    if (!opt?.id || !opt.unit || isMetricOrImperialUnit(opt.unit) || typeof opt.grams !== 'number' || !Number.isFinite(opt.grams) || opt.grams <= 0 || seenIds.has(opt.id)) return;
-    seenIds.add(opt.id);
-    household.push({ ...opt });
-  };
-  if (Array.isArray(input.existingOptions)) input.existingOptions.forEach(pushHousehold);
+  const existing = input.existingOptions;
+  if (Array.isArray(existing) && existing.length > 0) {
+    seenIds = new Set<string>();
+    for (let i = 0; i < existing.length; i++) {
+      const opt = existing[i];
+      if (
+        !opt?.id || !opt.unit || isMetricOrImperialUnit(opt.unit) ||
+        typeof opt.grams !== 'number' || !Number.isFinite(opt.grams) || opt.grams <= 0 ||
+        seenIds.has(opt.id)
+      ) continue;
+      seenIds.add(opt.id);
+      result.push({ ...opt });
+    }
+  }
 
-  const searchable = `${input.name || ''} ${input.category || ''}`.trim();
-  if (household.length === 0 && searchable.length > 0 && FALLBACK_PREFILTER_RE.test(searchable)) {
-    for (const [pattern, optionsFn, exclude] of FALLBACK_PORTION_RULES) {
-      if (pattern.test(searchable) && (!exclude || !exclude.test(searchable))) {
-        optionsFn(baseUnit).forEach(pushHousehold);
-        break;
+  if (result.length === 0) {
+    const rawName = input.name || '';
+    const rawCat = input.category || '';
+    const searchable = rawCat ? (rawName ? `${rawName} ${rawCat}` : rawCat).trim() : rawName.trim();
+    if (searchable.length > 0) {
+      // Single-pass lowercase word scan into two 32-bit bitmasks (40 rules total)
+      const lower = searchable.toLowerCase();
+      const len = lower.length;
+      let maskLo = 0;
+      let maskHi = 0;
+      let i = 0;
+      while (i < len) {
+        let c = lower.charCodeAt(i);
+        if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95) {
+          const start = i++;
+          while (i < len) {
+            c = lower.charCodeAt(i);
+            if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95) i++;
+            else break;
+          }
+          const rules = FALLBACK_WORD_TO_RULES.get(lower.slice(start, i));
+          if (rules) {
+            for (let r = 0; r < rules.length; r++) {
+              const idx = rules[r];
+              if (idx < 32) maskLo |= 1 << idx;
+              else maskHi |= 1 << (idx - 32);
+            }
+          }
+        } else {
+          i++;
+        }
+      }
+
+      if (maskLo !== 0 || maskHi !== 0) {
+        let matched = false;
+        let m = maskLo;
+        while (m !== 0) {
+          const lsb = m & -m;
+          const idx = 31 - Math.clz32(lsb);
+          m ^= lsb;
+          const rule = FALLBACK_PORTION_RULES[idx];
+          if (rule[0].test(searchable) && (!rule[2] || !rule[2].test(searchable))) {
+            const opts = rule[1](baseUnit);
+            for (let k = 0; k < opts.length; k++) result.push(opts[k]);
+            matched = true;
+            break;
+          }
+        }
+        if (!matched && maskHi !== 0) {
+          let mh = maskHi;
+          while (mh !== 0) {
+            const lsb = mh & -mh;
+            const idx = 32 + (31 - Math.clz32(lsb));
+            mh ^= lsb;
+            const rule = FALLBACK_PORTION_RULES[idx];
+            if (rule[0].test(searchable) && (!rule[2] || !rule[2].test(searchable))) {
+              const opts = rule[1](baseUnit);
+              for (let k = 0; k < opts.length; k++) result.push(opts[k]);
+              break;
+            }
+          }
+        }
       }
     }
   }
+
   if (
-    household.length === 0 &&
+    result.length === 0 &&
     typeof input.servingWeightGrams === 'number' &&
     Number.isFinite(input.servingWeightGrams) &&
     input.servingWeightGrams > 0 &&
     (input.basis === 'perServing' || round2(input.servingWeightGrams) !== 100)
   ) {
-    pushHousehold(buildOption('serving', input.servingWeightGrams, baseUnit, 1));
+    result.push(buildOption('serving', input.servingWeightGrams, baseUnit, 1));
   }
 
-  const metricOption: FoodServingOption = { id: baseUnit, label: baseUnit, unit: baseUnit, grams: 1, defaultAmount: 100 };
-  const imperialOption: FoodServingOption = isLiquid
-    ? { id: 'fl oz', label: 'fl oz', unit: 'fl oz', grams: 29.57, defaultAmount: 1 }
-    : { id: 'oz', label: 'oz', unit: 'oz', grams: 28.35, defaultAmount: 1 };
-
-  const result = [...household];
-  if (!seenIds.has(metricOption.id)) { seenIds.add(metricOption.id); result.push(metricOption); }
-  if (!seenIds.has(imperialOption.id)) { seenIds.add(imperialOption.id); result.push(imperialOption); }
+  if (!seenIds || !seenIds.has(baseUnit)) {
+    result.push({ id: baseUnit, label: baseUnit, unit: baseUnit, grams: 1, defaultAmount: 100 });
+  }
+  const imperialId = isLiquid ? 'fl oz' : 'oz';
+  if (!seenIds || !seenIds.has(imperialId)) {
+    result.push(
+      isLiquid
+        ? { id: 'fl oz', label: 'fl oz', unit: 'fl oz', grams: 29.57, defaultAmount: 1 }
+        : { id: 'oz', label: 'oz', unit: 'oz', grams: 28.35, defaultAmount: 1 }
+    );
+  }
   return result;
 }

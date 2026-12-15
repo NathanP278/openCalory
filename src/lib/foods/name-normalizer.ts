@@ -27,13 +27,76 @@ const PLURAL_EXCEPTIONS = new Set([
 ]);
 
 function titleCaseSegment(segment: string): string {
-  return segment.trim().split(/\s+/).filter(Boolean).map((word, index) => {
+  const s = segment.trim();
+  const len = s.length;
+  if (len === 0) return '';
+
+  // Fall back to exact Unicode regex path if non-ASCII whitespace might exist
+  for (let i = 0; i < len; i++) {
+    if (s.charCodeAt(i) >= 0x80) {
+      return s.split(/\s+/).filter(Boolean).map((word, index) => {
+        const upper = word.toUpperCase();
+        if (UPPERCASE_ACRONYMS.has(upper)) return upper;
+        const lower = word.toLowerCase();
+        if (index > 0 && MINOR_WORDS.has(lower)) return lower;
+        return lower.split('-').map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p)).join('-');
+      }).join(' ');
+    }
+  }
+
+  let out = '';
+  let wordIndex = 0;
+  let i = 0;
+  while (i < len) {
+    while (i < len) {
+      const c = s.charCodeAt(i);
+      if (c === 32 || (c >= 9 && c <= 13)) i++;
+      else break;
+    }
+    if (i >= len) break;
+    const start = i;
+    while (i < len) {
+      const c = s.charCodeAt(i);
+      if (c === 32 || (c >= 9 && c <= 13)) break;
+      i++;
+    }
+    const word = s.slice(start, i);
     const upper = word.toUpperCase();
-    if (UPPERCASE_ACRONYMS.has(upper)) return upper;
-    const lower = word.toLowerCase();
-    if (index > 0 && MINOR_WORDS.has(lower)) return lower;
-    return lower.split('-').map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p)).join('-');
-  }).join(' ');
+    let formatted: string;
+    if (UPPERCASE_ACRONYMS.has(upper)) {
+      formatted = upper;
+    } else {
+      const lower = word.toLowerCase();
+      if (wordIndex > 0 && MINOR_WORDS.has(lower)) {
+        formatted = lower;
+      } else {
+        const dashIdx = lower.indexOf('-');
+        if (dashIdx === -1) {
+          formatted = lower[0].toUpperCase() + lower.slice(1);
+        } else {
+          let h = '';
+          let hs = 0;
+          let hi = dashIdx;
+          while (true) {
+            const part = lower.slice(hs, hi);
+            const cap = part.length > 0 ? part[0].toUpperCase() + part.slice(1) : '';
+            h = hs === 0 ? cap : `${h}-${cap}`;
+            hs = hi + 1;
+            hi = lower.indexOf('-', hs);
+            if (hi === -1) {
+              const tail = lower.slice(hs);
+              h = `${h}-${tail.length > 0 ? tail[0].toUpperCase() + tail.slice(1) : ''}`;
+              break;
+            }
+          }
+          formatted = h;
+        }
+      }
+    }
+    out = wordIndex === 0 ? formatted : `${out} ${formatted}`;
+    wordIndex++;
+  }
+  return out;
 }
 
 function isAllCapsOrAllLower(text: string): boolean {
@@ -44,90 +107,156 @@ function isAllCapsOrAllLower(text: string): boolean {
 /** Rewrites inverted USDA/national-table comma names into clean human-readable display names. */
 export function cleanFoodDisplayName(rawName: string, brand?: string): string {
   void brand;
-  const trimmed = (rawName || '').replace(/\s+/g, ' ').trim();
+  if (!rawName) return '';
+  let trimmed = rawName.trim();
   if (!trimmed) return '';
-  if (!trimmed.includes(',')) return isAllCapsOrAllLower(trimmed) ? titleCaseSegment(trimmed) : trimmed;
+  // Collapse whitespace only if double-space or non-space whitespace exists
+  let needsCollapse = false;
+  let prevSpace = false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const c = trimmed.charCodeAt(i);
+    if (c === 32) {
+      if (prevSpace) { needsCollapse = true; break; }
+      prevSpace = true;
+    } else if ((c >= 9 && c <= 13) || c >= 0x80) {
+      if (c <= 13 || /\s/.test(trimmed[i])) { needsCollapse = true; break; }
+      prevSpace = false;
+    } else {
+      prevSpace = false;
+    }
+  }
+  if (needsCollapse) trimmed = trimmed.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return '';
 
-  const rawSegments = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+  const firstComma = trimmed.indexOf(',');
+  if (firstComma === -1) return isAllCapsOrAllLower(trimmed) ? titleCaseSegment(trimmed) : trimmed;
+
+  const rawSegments: string[] = [];
+  let segStart = 0;
+  let commaIdx = firstComma;
+  while (true) {
+    const seg = trimmed.slice(segStart, commaIdx).trim();
+    if (seg.length > 0) rawSegments.push(seg);
+    segStart = commaIdx + 1;
+    commaIdx = trimmed.indexOf(',', segStart);
+    if (commaIdx === -1) {
+      const tail = trimmed.slice(segStart).trim();
+      if (tail.length > 0) rawSegments.push(tail);
+      break;
+    }
+  }
   if (rawSegments.length <= 1) return isAllCapsOrAllLower(trimmed) ? titleCaseSegment(trimmed) : trimmed;
 
   const headRaw = rawSegments[0];
   const headLower = headRaw.toLowerCase();
+  const isEggHead = headLower === 'egg' || headLower === 'eggs';
   let prefixAdj: string | null = null;
-  const cutNouns: string[] = [];
-  const secondary: string[] = [];
-  const states: string[] = [];
-  const seenStates = new Set<string>();
+  let cutNouns: string[] | null = null;
+  let secondary: string[] | null = null;
+  let states: string[] | null = null;
 
   for (let i = 1; i < rawSegments.length; i++) {
     const seg = rawSegments[i];
     const segLower = seg.toLowerCase();
     if (NOISE_SEGMENTS.has(segLower)) continue;
     if (STATE_QUALIFIERS.has(segLower)) {
-      if (!seenStates.has(segLower)) { seenStates.add(segLower); states.push(segLower); }
+      if (!states) states = [segLower];
+      else if (!states.includes(segLower)) states.push(segLower);
       continue;
     }
-    if ((headLower === 'egg' || headLower === 'eggs') && segLower === 'white') { cutNouns.push(segLower); continue; }
-    if (CUT_OR_PART_NOUNS.has(segLower)) { cutNouns.push(segLower); continue; }
+    if (isEggHead && segLower === 'white') {
+      if (!cutNouns) cutNouns = [segLower];
+      else cutNouns.push(segLower);
+      continue;
+    }
+    if (CUT_OR_PART_NOUNS.has(segLower)) {
+      if (!cutNouns) cutNouns = [segLower];
+      else cutNouns.push(segLower);
+      continue;
+    }
     if (!prefixAdj && PREFIX_ADJECTIVES.has(segLower)) { prefixAdj = segLower; continue; }
-    secondary.push(seg);
+    if (!secondary) secondary = [seg];
+    else secondary.push(seg);
   }
 
-  const headParts = [
-    ...(prefixAdj ? [titleCaseSegment(prefixAdj)] : []),
-    titleCaseSegment(headRaw),
-    ...cutNouns.map(titleCaseSegment),
-  ];
-  let result = headParts.join(' ');
-  if (secondary.length > 0) result += `, ${secondary.map(titleCaseSegment).join(', ')}`;
-  if (states.length > 0) result += ` (${states.map(titleCaseSegment).join(', ')})`;
+  let result = prefixAdj ? `${titleCaseSegment(prefixAdj)} ${titleCaseSegment(headRaw)}` : titleCaseSegment(headRaw);
+  if (cutNouns) {
+    for (let i = 0; i < cutNouns.length; i++) result += ` ${titleCaseSegment(cutNouns[i])}`;
+  }
+  if (secondary) {
+    for (let i = 0; i < secondary.length; i++) result += `, ${titleCaseSegment(secondary[i])}`;
+  }
+  if (states) {
+    let sStr = titleCaseSegment(states[0]);
+    for (let i = 1; i < states.length; i++) sStr += `, ${titleCaseSegment(states[i])}`;
+    result += ` (${sStr})`;
+  }
   return result;
 }
 
+const VES_STEMS = new Set(['hal', 'loa', 'lea', 'cal', 'kni', 'shel', 'shea']);
+
 function singularizeToken(token: string): string {
-  if (token.length <= 3 || PLURAL_EXCEPTIONS.has(token) || token.endsWith('ss') || token.endsWith('us') || token.endsWith('is')) return token;
-  if (token.endsWith('ies') && token.length > 4) return `${token.slice(0, -3)}y`;
-  if (token.endsWith('oes') && token.length > 4) return token.slice(0, -2);
-  if (/^(hal|loa|lea|cal|kni|shel|shea)ves$/.test(token)) return `${token.slice(0, -3)}f`;
-  if (/(ches|shes|xes|zes)$/.test(token) && token.length > 4) return token.slice(0, -2);
-  return token.endsWith('s') ? token.slice(0, -1) : token;
+  const len = token.length;
+  if (len <= 3 || token.charCodeAt(len - 1) !== 115) return token;
+  if (PLURAL_EXCEPTIONS.has(token)) return token;
+  const prev = token.charCodeAt(len - 2);
+  if (prev === 115 || prev === 117 || prev === 105) return token;
+  if (prev === 101 && len > 4) {
+    const c3 = token.charCodeAt(len - 3);
+    if (c3 === 105) return `${token.slice(0, len - 3)}y`;
+    if (c3 === 111) return token.slice(0, len - 2);
+    if (c3 === 118 && (len === 6 || len === 7) && VES_STEMS.has(token.slice(0, len - 3))) {
+      return `${token.slice(0, len - 3)}f`;
+    }
+    if (c3 === 120 || c3 === 122) return token.slice(0, len - 2);
+    if (c3 === 104 && len > 4) {
+      const c4 = token.charCodeAt(len - 4);
+      if (c4 === 99 || c4 === 115) return token.slice(0, len - 2);
+    }
+  }
+  return token.slice(0, len - 1);
 }
 
 function tokenizeNormalized(input: string): string[] {
   if (!input) return [];
-  let ascii = true;
-  for (let i = 0; i < input.length; i++) {
-    if (input.charCodeAt(i) >= 0x80) { ascii = false; break; }
-  }
-  if (ascii) {
-    const tokens: string[] = [];
-    let tok = '';
-    for (let i = 0; i < input.length; i++) {
-      let c = input.charCodeAt(i);
-      const isUpper = c >= 65 && c <= 90;
-      if (isUpper || (c >= 97 && c <= 122) || (c >= 48 && c <= 57)) {
-        if (isUpper) c += 32;
-        tok += String.fromCharCode(c);
-      } else if (tok.length > 0) {
-        tokens.push(singularizeToken(tok));
-        tok = '';
-      }
+  const len = input.length;
+  for (let i = 0; i < len; i++) {
+    if (input.charCodeAt(i) >= 0x80) {
+      return input.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(singularizeToken);
     }
-    if (tok.length > 0) tokens.push(singularizeToken(tok));
-    return tokens;
   }
-  return input.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(singularizeToken);
+  const lower = input.toLowerCase();
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < len) {
+    let c = lower.charCodeAt(i);
+    if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) {
+      const start = i++;
+      while (i < len) {
+        c = lower.charCodeAt(i);
+        if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) i++;
+        else break;
+      }
+      tokens.push(singularizeToken(lower.slice(start, i)));
+    } else {
+      i++;
+    }
+  }
+  return tokens;
 }
 
 /** Deterministic normalized key for cross-source deduplication. */
 export function buildCanonicalFoodKey(name: string, brand?: string): string {
   const nameTokens = tokenizeNormalized(name || '');
-  const brandTokens = brand ? tokenizeNormalized(brand) : [];
-  if (brandTokens.length === 0) return nameTokens.join(' ');
-  const nameJoined = ` ${nameTokens.join(' ')} `;
-  if (nameJoined.includes(` ${brandTokens.join(' ')} `)) return nameTokens.join(' ');
-  return [...brandTokens, ...nameTokens].join(' ');
+  const nameKey = nameTokens.join(' ');
+  if (!brand) return nameKey;
+  const brandTokens = tokenizeNormalized(brand);
+  if (brandTokens.length === 0) return nameKey;
+  const brandKey = brandTokens.join(' ');
+  if (nameKey === brandKey || ` ${nameKey} `.includes(` ${brandKey} `)) return nameKey;
+  return nameKey ? `${brandKey} ${nameKey}` : brandKey;
 }
 
 const MULTILINGUAL_ALIAS_RULES: ReadonlyArray<readonly [RegExp, readonly string[], RegExp?]> = [
@@ -168,25 +297,134 @@ const MULTILINGUAL_ALIAS_RULES: ReadonlyArray<readonly [RegExp, readonly string[
   [/\boat(s|meal)?\b/i, ['oatmeal', 'rolled oats']],
 ];
 
+const ALIAS_WORD_TO_RULES = new Map<string, number[]>();
+{
+  const add = (words: readonly string[], ruleIdx: number) => {
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const existing = ALIAS_WORD_TO_RULES.get(w);
+      if (existing) {
+        if (!existing.includes(ruleIdx)) existing.push(ruleIdx);
+      } else {
+        ALIAS_WORD_TO_RULES.set(w, [ruleIdx]);
+      }
+    }
+  };
+  add(['rice'], 0);
+  add(['rice'], 1);
+  add(['rice'], 2);
+  add(['rice'], 3);
+  add(['rice'], 4);
+  add(['egg', 'eggs'], 5);
+  add(['chicken'], 6);
+  add(['pork'], 7);
+  add(['beef'], 8);
+  add(['salmon'], 9);
+  add(['tuna'], 10);
+  add(['fish'], 11);
+  add(['shrimp', 'shrimps', 'prawn', 'prawns'], 12);
+  add(['milk'], 13);
+  add(['bread'], 14);
+  add(['noodle', 'noodles', 'ramen'], 15);
+  add(['tofu'], 16);
+  add(['banana', 'bananas'], 17);
+  add(['mango', 'mangoes'], 18);
+  add(['apple', 'apples'], 19);
+  add(['potato', 'potatoes'], 20);
+  add(['potato', 'potatoes'], 21);
+  add(['garlic'], 22);
+  add(['onion', 'onions'], 23);
+  add(['tomato', 'tomatoes'], 24);
+  add(['coffee'], 25);
+  add(['tea'], 26);
+  add(['sugar'], 27);
+  add(['salt'], 28);
+  add(['soy'], 29);
+  add(['vinegar'], 30);
+  add(['oil'], 31);
+  add(['cheese'], 32);
+  add(['butter'], 33);
+  add(['oat', 'oats', 'oatmeal'], 34);
+}
+
 /** Generates deduplicated search aliases preserving rawName, existing aliases, and multilingual synonyms. */
 export function generateFoodAliases(rawName: string, cleanName: string, existingAliases?: string[]): string[] {
   const result: string[] = [];
   const seen = new Set<string>();
   const cleanLower = (cleanName || '').trim().toLowerCase();
   const add = (candidate?: string) => {
-    const trimmed = (candidate || '').trim();
+    if (!candidate) return;
+    const trimmed = candidate.trim();
+    if (!trimmed) return;
     const lower = trimmed.toLowerCase();
-    if (!trimmed || lower === cleanLower || seen.has(lower)) return;
+    if (lower === cleanLower || seen.has(lower)) return;
     seen.add(lower);
     result.push(trimmed);
   };
 
-  if (rawName && rawName.trim().toLowerCase() !== cleanLower) add(rawName);
-  if (Array.isArray(existingAliases)) existingAliases.forEach(add);
+  if (rawName) {
+    const rawTrim = rawName.trim();
+    if (rawTrim && rawTrim.toLowerCase() !== cleanLower) {
+      seen.add(rawTrim.toLowerCase());
+      result.push(rawTrim);
+    }
+  }
+  if (Array.isArray(existingAliases)) {
+    for (let i = 0; i < existingAliases.length; i++) add(existingAliases[i]);
+  }
 
-  const combined = `${rawName || ''} ${cleanName || ''}`.trim();
-  for (const [pattern, aliases, exclude] of MULTILINGUAL_ALIAS_RULES) {
-    if (pattern.test(combined) && (!exclude || !exclude.test(combined))) aliases.forEach(add);
+  const combined = rawName ? (cleanName ? `${rawName} ${cleanName}` : rawName).trim() : (cleanName || '').trim();
+  if (!combined) return result;
+
+  // Single-pass word scan into two 32-bit bitmasks (35 rules total)
+  const lower = combined.toLowerCase();
+  const len = lower.length;
+  let maskLo = 0;
+  let maskHi = 0;
+  let i = 0;
+  while (i < len) {
+    let c = lower.charCodeAt(i);
+    if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95) {
+      const start = i++;
+      while (i < len) {
+        c = lower.charCodeAt(i);
+        if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95) i++;
+        else break;
+      }
+      const rules = ALIAS_WORD_TO_RULES.get(lower.slice(start, i));
+      if (rules) {
+        for (let r = 0; r < rules.length; r++) {
+          const idx = rules[r];
+          if (idx < 32) maskLo |= 1 << idx;
+          else maskHi |= 1 << (idx - 32);
+        }
+      }
+    } else {
+      i++;
+    }
+  }
+
+  let m = maskLo;
+  while (m !== 0) {
+    const lsb = m & -m;
+    const idx = 31 - Math.clz32(lsb);
+    m ^= lsb;
+    const rule = MULTILINGUAL_ALIAS_RULES[idx];
+    if (rule[0].test(combined) && (!rule[2] || !rule[2].test(combined))) {
+      const aliases = rule[1];
+      for (let k = 0; k < aliases.length; k++) add(aliases[k]);
+    }
+  }
+  let mh = maskHi;
+  while (mh !== 0) {
+    const lsb = mh & -mh;
+    const idx = 32 + (31 - Math.clz32(lsb));
+    mh ^= lsb;
+    const rule = MULTILINGUAL_ALIAS_RULES[idx];
+    if (rule[0].test(combined) && (!rule[2] || !rule[2].test(combined))) {
+      const aliases = rule[1];
+      for (let k = 0; k < aliases.length; k++) add(aliases[k]);
+    }
   }
   return result;
 }

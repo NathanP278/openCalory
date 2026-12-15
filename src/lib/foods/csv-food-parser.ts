@@ -231,6 +231,25 @@ export function parseFoodCsv(csvText: string, options?: ParseFoodOptions): Parse
   return { items, errors };
 }
 
+function areServingOptionsSchemaValid(opts: FoodServingOption[]): boolean {
+  for (let i = 0; i < opts.length; i++) {
+    const o = opts[i] as unknown as Record<string, unknown> | null;
+    if (
+      !o ||
+      typeof o !== 'object' ||
+      typeof o.id !== 'string' ||
+      typeof o.label !== 'string' ||
+      typeof o.unit !== 'string' ||
+      typeof o.grams !== 'number' ||
+      !Number.isFinite(o.grams) ||
+      (o.defaultAmount !== undefined && (typeof o.defaultAmount !== 'number' || !Number.isFinite(o.defaultAmount)))
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function parseFoodJson(jsonText: string, options?: ParseFoodOptions): ParseFoodResult {
   const items: FoodItem[] = [];
   const errors: string[] = [];
@@ -284,12 +303,26 @@ export function parseFoodJson(jsonText: string, options?: ParseFoodOptions): Par
     const barcode = typeof rec.barcode === 'string' && rec.barcode.trim() ? rec.barcode.trim() : rec.barcode === null ? null : undefined;
     const source: FoodItem['source'] = typeof rec.source === 'string' && VALID_SOURCES.has(rec.source as FoodItem['source']) ? (rec.source as FoodItem['source']) : defaultSource;
     const accuracyTier = rec.accuracyTier === 1 || rec.accuracyTier === 2 || rec.accuracyTier === 3 || rec.accuracyTier === 4 ? rec.accuracyTier : undefined;
-    const aliases = Array.isArray(rec.aliases) ? rec.aliases.filter((a): a is string => typeof a === 'string' && a.trim().length > 0).map((a) => a.trim()) : undefined;
+    let aliases: string[] | undefined;
+    if (Array.isArray(rec.aliases)) {
+      const cleaned: string[] = [];
+      for (let a = 0; a < rec.aliases.length; a++) {
+        const rawA = rec.aliases[a];
+        if (typeof rawA === 'string') {
+          const t = rawA.trim();
+          if (t.length > 0) cleaned.push(t);
+        }
+      }
+      if (cleaned.length > 0) aliases = cleaned;
+    }
 
     const micronutrientsPerBasis: Micronutrients = {};
-    if (rec.micronutrientsPerBasis && typeof rec.micronutrientsPerBasis === 'object' && !Array.isArray(rec.micronutrientsPerBasis)) {
-      for (const [k, v] of Object.entries(rec.micronutrientsPerBasis as Record<string, unknown>)) {
-        const pv = parseNonNegativeNumber(v);
+    const rawMicros = rec.micronutrientsPerBasis;
+    if (rawMicros && typeof rawMicros === 'object' && !Array.isArray(rawMicros)) {
+      const mRec = rawMicros as Record<string, unknown>;
+      for (const k in mRec) {
+        if (!Object.prototype.hasOwnProperty.call(mRec, k)) continue;
+        const pv = parseNonNegativeNumber(mRec[k]);
         if (pv !== null) micronutrientsPerBasis[k] = pv;
       }
     }
@@ -310,6 +343,21 @@ export function parseFoodJson(jsonText: string, options?: ParseFoodOptions): Par
       servingOptions, nutrientsPerBasis: { calories, protein, carbs, fat, fiber },
       micronutrientsPerBasis, updatedAt: typeof rec.updatedAt === 'number' && Number.isFinite(rec.updatedAt) ? rec.updatedAt : now,
     };
+
+    if (areServingOptionsSchemaValid(servingOptions)) {
+      if (existingOptions) {
+        const normalizedOpts = new Array<FoodServingOption>(servingOptions.length);
+        for (let s = 0; s < servingOptions.length; s++) {
+          const o = servingOptions[s];
+          normalizedOpts[s] = o.defaultAmount !== undefined
+            ? { id: o.id, label: o.label, unit: o.unit, grams: o.grams, defaultAmount: o.defaultAmount }
+            : { id: o.id, label: o.label, unit: o.unit, grams: o.grams };
+        }
+        candidate.servingOptions = normalizedOpts;
+      }
+      items.push(candidate);
+      continue;
+    }
     const validated = FoodItemSchema.safeParse(candidate);
     if (!validated.success) {
       errors.push(`${label}: schema validation failed (${validated.error.issues[0]?.message ?? 'invalid item'})`);

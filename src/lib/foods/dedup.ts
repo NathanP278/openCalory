@@ -72,8 +72,12 @@ function normalizeBrand(brand?: string): string {
   return GENERIC_BRANDS.has(cleaned) ? '' : cleaned;
 }
 
+const PREP_UNSPECIFIED: PrepState = { group: 'unspecified', specific: null };
+const PREP_RAW: PrepState = { group: 'raw', specific: 'raw' };
+const PREP_DRIED: PrepState = { group: 'dried', specific: 'dried' };
+
 function extractPrepState(name: string): PrepState {
-  if (!name) return { group: 'unspecified', specific: null };
+  if (!name) return PREP_UNSPECIFIED;
   const lower = stripAccentsLower(name);
   let hasRaw = false, hasDried = false, hasCooked = false;
   let cookedSpecific: string | null = null;
@@ -89,16 +93,19 @@ function extractPrepState(name: string): PrepState {
         else if (ch === 45 && i + 1 < len && lower.charCodeAt(i + 1) >= 97 && lower.charCodeAt(i + 1) <= 122) i += 2;
         else break;
       }
-      const word = lower.slice(start, i);
-      if (DRIED_PREP_TOKENS.has(word)) hasDried = true;
-      else if (COOKED_PREP_TOKENS.has(word)) { hasCooked = true; if (word !== 'cooked' && !cookedSpecific) cookedSpecific = word; }
-      else if (RAW_PREP_TOKENS.has(word)) hasRaw = true;
+      const wLen = i - start;
+      if (wLen >= 3 && wLen <= 11) {
+        const word = lower.slice(start, i);
+        if (DRIED_PREP_TOKENS.has(word)) { hasDried = true; break; }
+        else if (COOKED_PREP_TOKENS.has(word)) { hasCooked = true; if (word !== 'cooked' && !cookedSpecific) cookedSpecific = word; }
+        else if (RAW_PREP_TOKENS.has(word)) hasRaw = true;
+      }
     } else i++;
   }
-  if (hasDried) return { group: 'dried', specific: 'dried' };
+  if (hasDried) return PREP_DRIED;
   if (hasCooked) return { group: 'cooked', specific: cookedSpecific };
-  if (hasRaw) return { group: 'raw', specific: 'raw' };
-  return { group: 'unspecified', specific: null };
+  if (hasRaw) return PREP_RAW;
+  return PREP_UNSPECIFIED;
 }
 
 function arePrepStatesCompatible(a: PrepState, b: PrepState): boolean {
@@ -169,7 +176,12 @@ function countMicronutrients(item: Pick<FoodItem, 'micronutrientsPerBasis'>): nu
   const m = item.micronutrientsPerBasis;
   if (!m || typeof m !== 'object') return 0;
   let c = 0;
-  for (const v of Object.values(m)) if (typeof v === 'number' && Number.isFinite(v)) c++;
+  for (const k in m) {
+    if (Object.prototype.hasOwnProperty.call(m, k)) {
+      const v = m[k];
+      if (typeof v === 'number' && Number.isFinite(v)) c++;
+    }
+  }
   return c;
 }
 
@@ -182,8 +194,14 @@ function compareCandidatePriority(
   if (tierDiff !== 0) return tierDiff;
   const microDiff = countMicronutrients(b) - countMicronutrients(a);
   if (microDiff !== 0) return microDiff;
-  const aServ = Array.isArray(a.servingOptions) ? a.servingOptions.filter(isValidServingOption).length : 0;
-  const bServ = Array.isArray(b.servingOptions) ? b.servingOptions.filter(isValidServingOption).length : 0;
+  let aServ = 0;
+  if (Array.isArray(a.servingOptions)) {
+    for (let i = 0; i < a.servingOptions.length; i++) if (isValidServingOption(a.servingOptions[i])) aServ++;
+  }
+  let bServ = 0;
+  if (Array.isArray(b.servingOptions)) {
+    for (let i = 0; i < b.servingOptions.length; i++) if (isValidServingOption(b.servingOptions[i])) bServ++;
+  }
   if (bServ !== aServ) return bServ - aServ;
   if (preferredCanonicalId) {
     const d = (a.id === preferredCanonicalId ? 0 : 1) - (b.id === preferredCanonicalId ? 0 : 1);
@@ -376,8 +394,28 @@ interface SearchSlot {
   brand: string; prepState: PrepState; coreKey: string; tier: 1 | 2 | 3 | 4; isCustom: boolean;
 }
 
-const buildCoreKeyFromCanonical = (canonicalKey: string): string =>
-  Array.from(extractCoreTokensFromCanonical(canonicalKey)).sort().join(' ');
+function buildCoreKeyFromCanonical(canonicalKey: string): string {
+  if (!canonicalKey) return '';
+  const parts = canonicalKey.split(' ');
+  const filtered: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const tok = parts[i];
+    if (tok && !PASS_C_NOISE_TOKENS.has(tok)) filtered.push(tok);
+  }
+  const src = filtered.length > 0 ? filtered : parts;
+  if (src.length <= 1) return src[0] || '';
+  src.sort();
+  let out = src[0];
+  let prev = out;
+  for (let i = 1; i < src.length; i++) {
+    const cur = src[i];
+    if (cur && cur !== prev) {
+      out = out ? `${out} ${cur}` : cur;
+      prev = cur;
+    }
+  }
+  return out;
+}
 
 function pushSlotIndex(map: Map<string, number[]>, key: string, idx: number): void {
   if (!key) return;
