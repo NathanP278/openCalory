@@ -1,6 +1,6 @@
 import type { FoodItem, Micronutrients } from '@/types/nutrition';
 import { searchClientCatalog } from '@/lib/foods/client-catalog';
-import { damerauLevenshtein as osaDistance, PREP_MODIFIERS as BASE_PREP } from '@/lib/foods/fts-query';
+import { PREP_MODIFIERS as BASE_PREP } from '@/lib/foods/fts-query';
 
 let cachedStaples: FoodItem[] | null = null;
 
@@ -155,12 +155,6 @@ function getFoodTokens(item: FoodItem): IndexedFoodTokens {
 const toSingular = (t: string): string =>
   t.endsWith('es') && t.length > 4 ? t.slice(0, -2) : t.endsWith('s') && t.length > 3 ? t.slice(0, -1) : t;
 
-function boundedDl(a: string, b: string, maxDist: number): number {
-  if (a === b) return 0;
-  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
-  return osaDistance(a, b);
-}
-
 let diceBuf = new Int32Array(128);
 function diceSimilarity(a: string, b: string): number {
   if (a === b) return 1;
@@ -180,32 +174,156 @@ function diceSimilarity(a: string, b: string): number {
   return (2 * matches) / total;
 }
 
-function matchQueryTokenFuzzy(qToken: string, tokens: string[]): number {
-  let best = 0;
-  const maxDist = qToken.length <= 4 ? 1 : qToken.length <= 7 ? 2 : 3;
-  const qSing = toSingular(qToken);
+let fdlCap = 64;
+let fdlPrev2 = new Int32Array(fdlCap);
+let fdlPrev1 = new Int32Array(fdlCap);
+let fdlCurr = new Int32Array(fdlCap);
+let fdlBCodes = new Int32Array(fdlCap);
 
-  for (let i = 0; i < tokens.length; i++) {
+function fastBandedDl(a: string, b: string, maxDist: number): number {
+  if (a === b) return 0;
+  let endA = a.length;
+  let endB = b.length;
+  if (Math.abs(endA - endB) > maxDist) return maxDist + 1;
+  let start = 0;
+  while (start < endA && start < endB && a.charCodeAt(start) === b.charCodeAt(start)) start++;
+  while (endA > start && endB > start && a.charCodeAt(endA - 1) === b.charCodeAt(endB - 1)) {
+    endA--;
+    endB--;
+  }
+  const la = endA - start;
+  const lb = endB - start;
+  if (la === 0) return lb <= maxDist ? lb : maxDist + 1;
+  if (lb === 0) return la <= maxDist ? la : maxDist + 1;
+
+  const inf = maxDist + 1;
+  if (lb + 2 > fdlCap) {
+    fdlCap = Math.max(lb + 2, fdlCap * 2);
+    fdlPrev2 = new Int32Array(fdlCap);
+    fdlPrev1 = new Int32Array(fdlCap);
+    fdlCurr = new Int32Array(fdlCap);
+    fdlBCodes = new Int32Array(fdlCap);
+  }
+  let prev2 = fdlPrev2, prev1 = fdlPrev1, curr = fdlCurr;
+  const bCodes = fdlBCodes;
+  for (let j = 0; j < lb; j++) bCodes[j] = b.charCodeAt(start + j);
+
+  const initEnd = lb < inf ? lb : inf;
+  for (let j = 0; j <= initEnd; j++) prev1[j] = j;
+  let prev1Min = 0;
+  let aiPrev = -1;
+
+  for (let i = 1; i <= la; i++) {
+    const ai = a.charCodeAt(start + i - 1);
+    const jStart = i > maxDist ? i - maxDist : 1;
+    const jEnd = i + maxDist < lb ? i + maxDist : lb;
+    if (jStart === 1) curr[0] = i;
+    else curr[jStart - 1] = inf;
+    let currMin = inf;
+    for (let j = jStart; j <= jEnd; j++) {
+      const bj = bCodes[j - 1];
+      let val = prev1[j] + 1;
+      const ins = curr[j - 1] + 1;
+      if (ins < val) val = ins;
+      const sub = prev1[j - 1] + (ai === bj ? 0 : 1);
+      if (sub < val) val = sub;
+      if (i > 1 && j > 1 && ai === bCodes[j - 2] && aiPrev === bj) {
+        const trans = prev2[j - 2] + 1;
+        if (trans < val) val = trans;
+      }
+      curr[j] = val;
+      if (val < currMin) currMin = val;
+    }
+    if (jEnd < lb) curr[jEnd + 1] = inf;
+    if (prev1Min > maxDist && currMin > maxDist) return inf;
+    prev1Min = currMin;
+    aiPrev = ai;
+    const tmp = prev2;
+    prev2 = prev1;
+    prev1 = curr;
+    curr = tmp;
+  }
+  const res = prev1[lb];
+  return res <= maxDist ? res : inf;
+}
+
+const FUZZY_QTOKEN_CACHE_MAX = 16;
+const FUZZY_TOK_PER_Q_MAX = 512;
+const fuzzyQTokenCache = new Map<string, Map<string, number>>();
+
+function matchQueryTokenFuzzy(qToken: string, tokens: string[]): number {
+  const n = tokens.length;
+  if (n === 0) return 0;
+  let best = 0;
+  const qLen = qToken.length;
+  const maxDist = qLen <= 4 ? 1 : qLen <= 7 ? 2 : 3;
+  const qSing = toSingular(qToken);
+  const q0 = qLen > 0 ? qToken.charCodeAt(0) : -1;
+  const q1 = qLen > 1 ? qToken.charCodeAt(1) : -1;
+
+  let tokCache = fuzzyQTokenCache.get(qToken);
+  if (!tokCache) {
+    if (fuzzyQTokenCache.size >= FUZZY_QTOKEN_CACHE_MAX) {
+      const oldest = fuzzyQTokenCache.keys().next().value;
+      if (oldest !== undefined) fuzzyQTokenCache.delete(oldest);
+    }
+    tokCache = new Map<string, number>();
+    fuzzyQTokenCache.set(qToken, tokCache);
+  }
+
+  for (let i = 0; i < n; i++) {
     const tok = tokens[i];
     if (!tok) continue;
-    const posPen = Math.min(i * 5, 25);
+    const posPen = i < 5 ? i * 5 : 25;
     if (tok === qToken || tok === qSing) return 140 - posPen;
-    if (tok.startsWith(qToken)) { best = Math.max(best, 105 - posPen); continue; }
-    if (qToken.length >= 4 && qToken.startsWith(tok) && tok.length >= 3) { best = Math.max(best, 75 - posPen); continue; }
-    if (qToken.length >= 3 && tok.includes(qToken)) { best = Math.max(best, 45); continue; }
-    if (qToken.length < 2 || (qToken.length <= 3 && tok[0] !== qToken[0])) continue;
-
-    let dist = boundedDl(qToken, tok, maxDist);
-    if (
-      dist > maxDist && qToken.length >= 4 && tok.length > qToken.length &&
-      (tok[0] === qToken[0] || tok[1] === qToken[0] || tok[0] === qToken[1])
-    ) {
-      dist = Math.min(dist, boundedDl(qToken, tok.slice(0, qToken.length), 1), boundedDl(qToken, tok.slice(0, qToken.length + 1), 1));
+    if (tok.startsWith(qToken)) {
+      const s = 105 - posPen;
+      if (s > best) best = s;
+      continue;
     }
-    if (dist <= maxDist) {
-      best = Math.max(best, Math.max(25, 95 - dist * 30 - posPen));
-    } else if (qToken.length >= 5 && Math.abs(qToken.length - tok.length) <= 3 && diceSimilarity(qToken, tok) >= 0.65) {
-      best = Math.max(best, 35);
+    const tLen = tok.length;
+    if (qLen >= 4 && tLen >= 3 && qToken.startsWith(tok)) {
+      const s = 75 - posPen;
+      if (s > best) best = s;
+      continue;
+    }
+    if (qLen >= 3 && tok.includes(qToken)) {
+      if (45 > best) best = 45;
+      continue;
+    }
+    if (qLen < 2 || (qLen <= 3 && tok.charCodeAt(0) !== q0)) continue;
+
+    let cached = tokCache.get(tok);
+    if (cached === undefined) {
+      let dist = fastBandedDl(qToken, tok, maxDist);
+      if (
+        dist > maxDist && qLen >= 4 && tLen > qLen &&
+        (tok.charCodeAt(0) === q0 || tok.charCodeAt(1) === q0 || tok.charCodeAt(0) === q1)
+      ) {
+        const d1 = fastBandedDl(qToken, tok.slice(0, qLen), maxDist);
+        if (d1 < dist) dist = d1;
+        if (dist > 0) {
+          const d2 = fastBandedDl(qToken, tok.slice(0, qLen + 1), maxDist);
+          if (d2 < dist) dist = d2;
+        }
+      }
+      if (dist <= maxDist) {
+        cached = dist;
+      } else if (qLen >= 5 && Math.abs(qLen - tLen) <= 3 && diceSimilarity(qToken, tok) >= 0.65) {
+        cached = -1;
+      } else {
+        cached = -2;
+      }
+      if (tokCache.size >= FUZZY_TOK_PER_Q_MAX) tokCache.clear();
+      tokCache.set(tok, cached);
+    }
+
+    if (cached >= 0) {
+      const raw = 95 - cached * 30 - posPen;
+      const s = raw > 25 ? raw : 25;
+      if (s > best) best = s;
+    } else if (cached === -1) {
+      if (35 > best) best = 35;
     }
   }
   return best;
@@ -224,11 +342,14 @@ export function filterStaples(
   const normQ = trimmed.replace(/['’.,()-]/g, ' ').replace(/\s+/g, ' ').trim();
   const compactQ = normQ.replace(/[^a-z0-9]/g, '');
   const qTokens = normQ.split(/[\s/]+/).filter(Boolean);
+  const qLen = qTokens.length;
+  const itemCount = items.length;
   const scored: Array<{ item: FoodItem; score: number }> = [];
   const scoredIds = new Set<string>();
 
   // Pass 1: Strict all-token match
-  for (const item of items) {
+  for (let idx = 0; idx < itemCount; idx++) {
+    const item = items[idx];
     const t = getFoodTokens(item);
     let score =
       t.nameLower === trimmed || t.nameNorm === normQ ? 1000
@@ -237,60 +358,90 @@ export function filterStaples(
       : t.combinedNorm.startsWith(normQ) ? 750 : 0;
     let all = true;
     let brandHit = false;
-    for (const qt of qTokens) {
+    const ntList = t.nameTokens;
+    const ntLen = ntList.length;
+    const btList = t.brandTokens;
+    const btLen = btList.length;
+    for (let qi = 0; qi < qLen; qi++) {
+      const qt = qTokens[qi];
       let hit = false;
-      for (let i = 0; i < t.nameTokens.length; i++) {
-        const nt = t.nameTokens[i];
-        if (nt === qt) { score += 150 - Math.min(i * 10, 50); hit = true; }
-        else if (nt.startsWith(qt)) { score += 100 - Math.min(i * 10, 50); hit = true; }
+      for (let i = 0; i < ntLen; i++) {
+        const nt = ntList[i];
+        if (nt === qt) { score += 150 - (i < 5 ? i * 10 : 50); hit = true; }
+        else if (nt.startsWith(qt)) { score += 100 - (i < 5 ? i * 10 : 50); hit = true; }
       }
-      for (let i = 0; i < t.brandTokens.length; i++) {
-        const bt = t.brandTokens[i];
-        if (bt === qt) { score += 120 - Math.min(i * 10, 40); hit = true; brandHit = true; }
-        else if (bt.startsWith(qt)) { score += 80 - Math.min(i * 10, 40); hit = true; brandHit = true; }
+      for (let i = 0; i < btLen; i++) {
+        const bt = btList[i];
+        if (bt === qt) { score += 120 - (i < 4 ? i * 10 : 40); hit = true; brandHit = true; }
+        else if (bt.startsWith(qt)) { score += 80 - (i < 4 ? i * 10 : 40); hit = true; brandHit = true; }
       }
       if (!hit && t.nameNorm.includes(qt)) { score += 20; hit = true; }
-      else if (!hit && t.brandNorm.includes(qt)) { score += 20; hit = true; brandHit = true; }
+      else if (!hit && t.brandNorm.length > 0 && t.brandNorm.includes(qt)) { score += 20; hit = true; brandHit = true; }
       if (!hit) { all = false; break; }
     }
     if (all && score > 0) {
-      score += (item.region === 'PH' ? 30 : 0) + (brandHit ? 30 : 0) + Math.max(0, 40 - t.nameLower.length * 0.2) + 1000;
+      const lenBonus = 40 - t.nameLower.length * 0.2;
+      score += (item.region === 'PH' ? 30 : 0) + (brandHit ? 30 : 0) + (lenBonus > 0 ? lenBonus : 0) + 1000;
       scored.push({ item, score });
       scoredIds.add(item.id);
     }
   }
 
   // Pass 2: Prep-modifier stripped fallback
-  if (scored.length === 0 && qTokens.length > 1) {
-    const core = qTokens.filter((tok) => !PREP_MODIFIERS.has(tok));
-    if (core.length > 0 && core.length < qTokens.length) {
+  if (scored.length === 0 && qLen > 1) {
+    const core: string[] = [];
+    const coreSing: string[] = [];
+    const prepMods: string[] = [];
+    let wantsCooked = false;
+    for (let qi = 0; qi < qLen; qi++) {
+      const tok = qTokens[qi];
+      if (PREP_MODIFIERS.has(tok)) {
+        prepMods.push(tok);
+      } else {
+        core.push(tok);
+        coreSing.push(toSingular(tok));
+      }
+      if (COOKED_MODIFIERS.has(tok)) wantsCooked = true;
+    }
+    const coreLen = core.length;
+    if (coreLen > 0 && coreLen < qLen) {
       const qSet = new Set(qTokens);
-      const wantsCooked = qTokens.some((tok) => COOKED_MODIFIERS.has(tok));
-      for (const item of items) {
+      for (let idx = 0; idx < itemCount; idx++) {
+        const item = items[idx];
         const t = getFoodTokens(item);
+        const ntList = t.nameTokens;
+        const ntLen = ntList.length;
+        const btList = t.brandTokens;
+        const btLen = btList.length;
         let matched = 0;
         let score = 0;
-        for (const qt of core) {
-          const qs = toSingular(qt);
+        for (let ci = 0; ci < coreLen; ci++) {
+          const qt = core[ci];
+          const qs = coreSing[ci];
           let hit = false;
-          for (let i = 0; i < t.nameTokens.length; i++) {
-            const nt = t.nameTokens[i];
-            if (nt === qt || nt === qs) { score += 160 - Math.min(i * 10, 50) + (i === 0 ? 80 : 0); hit = true; break; }
-            if (qs.length >= 3 && nt.startsWith(qs)) { score += 100 - Math.min(i * 10, 50) + (i === 0 ? 40 : 0); hit = true; break; }
+          for (let i = 0; i < ntLen; i++) {
+            const nt = ntList[i];
+            if (nt === qt || nt === qs) { score += 160 - (i < 5 ? i * 10 : 50) + (i === 0 ? 80 : 0); hit = true; break; }
+            if (qs.length >= 3 && nt.startsWith(qs)) { score += 100 - (i < 5 ? i * 10 : 50) + (i === 0 ? 40 : 0); hit = true; break; }
           }
-          if (!hit) {
-            for (let i = 0; i < t.brandTokens.length; i++) {
-              if (t.brandTokens[i] === qt || t.brandTokens[i] === qs) { score += 110 - Math.min(i * 10, 40); hit = true; break; }
+          if (!hit && btLen > 0) {
+            for (let i = 0; i < btLen; i++) {
+              const bt = btList[i];
+              if (bt === qt || bt === qs) { score += 110 - (i < 4 ? i * 10 : 40); hit = true; break; }
             }
           }
           if (!hit && qs.length >= 3 && t.nameNorm.includes(qs)) { score += 20; hit = true; }
           if (hit) matched++; else break;
         }
-        if (matched === core.length && score > 0) {
-          for (const mod of qTokens) if (PREP_MODIFIERS.has(mod) && t.nameTokens.includes(mod)) score += 55;
-          if (wantsCooked && t.nameTokens.includes('cooked')) score += 45;
-          for (const nt of t.nameTokens) if (SUBPART_PENALTY.has(nt) && !qSet.has(nt)) score -= 180;
-          score += (item.region === 'PH' ? 30 : 0) + Math.max(0, 40 - t.nameLower.length * 0.2);
+        if (matched === coreLen && score > 0) {
+          for (let m = 0; m < prepMods.length; m++) if (ntList.includes(prepMods[m])) score += 55;
+          if (wantsCooked && ntList.includes('cooked')) score += 45;
+          for (let i = 0; i < ntLen; i++) {
+            const nt = ntList[i];
+            if (SUBPART_PENALTY.has(nt) && !qSet.has(nt)) score -= 180;
+          }
+          const lenBonus = 40 - t.nameLower.length * 0.2;
+          score += (item.region === 'PH' ? 30 : 0) + (lenBonus > 0 ? lenBonus : 0);
           if (score > 0 && !scoredIds.has(item.id)) {
             scored.push({ item, score: score + 500 });
             scoredIds.add(item.id);
@@ -303,43 +454,61 @@ export function filterStaples(
   // Pass 3: Typo-tolerant fuzzy fallback
   if (allowFuzzy && scored.length === 0) {
     const qSet = new Set(qTokens);
-    for (const item of items) {
+    const compactQLen = compactQ.length;
+    const minMatched = qLen >= 2 ? Math.ceil(qLen * 0.6) : qLen;
+    const compactMaxD = compactQLen <= 7 ? 2 : 3;
+
+    for (let idx = 0; idx < itemCount; idx++) {
+      const item = items[idx];
       if (scoredIds.has(item.id)) continue;
       const t = getFoodTokens(item);
       let compactScore = 0;
-      if (compactQ.length >= 4) {
+      if (compactQLen >= 4) {
         if (t.compactName === compactQ || t.compactCombined === compactQ) compactScore = 400;
         else if (t.compactName.includes(compactQ) || t.compactCombined.includes(compactQ)) compactScore = 300;
-        else if (compactQ.length >= 5 && Math.abs(t.compactName.length - compactQ.length) <= 3) {
-          const maxD = compactQ.length <= 7 ? 2 : 3;
-          const d = boundedDl(compactQ, t.compactName, maxD);
-          if (d <= maxD) compactScore = Math.max(150, 320 - d * 55);
+        else if (compactQLen >= 5 && Math.abs(t.compactName.length - compactQLen) <= 3) {
+          const d = fastBandedDl(compactQ, t.compactName, compactMaxD);
+          if (d <= compactMaxD) {
+            const cs = 320 - d * 55;
+            compactScore = cs > 150 ? cs : 150;
+          }
         }
       }
       let matched = 0;
       let tokSum = 0;
       let brandHit = false;
-      for (const qt of qTokens) {
+      const hasBrand = t.brandTokens.length > 0;
+      for (let qi = 0; qi < qLen; qi++) {
+        const qt = qTokens[qi];
         const ns = matchQueryTokenFuzzy(qt, t.nameTokens);
-        const bs = matchQueryTokenFuzzy(qt, t.brandTokens);
-        const best = Math.max(ns, bs);
+        const bs = hasBrand ? matchQueryTokenFuzzy(qt, t.brandTokens) : 0;
+        const best = ns >= bs ? ns : bs;
         if (best > 0) { matched++; tokSum += best; if (bs > 0 && bs >= ns) brandHit = true; }
       }
-      if (!(compactScore > 0 || (qTokens.length > 0 && matched === qTokens.length) || (qTokens.length >= 2 && matched >= Math.ceil(qTokens.length * 0.6)))) {
+      if (!(compactScore > 0 || (qLen > 0 && matched >= minMatched))) {
         continue;
       }
+      const lenBonus = 40 - t.nameLower.length * 0.2;
       let fuzzyScore =
         compactScore + tokSum +
-        (matched === qTokens.length && qTokens.length > 0 ? 200 : 0) +
+        (matched === qLen && qLen > 0 ? 200 : 0) +
         (item.region === 'PH' ? 30 : 0) + (brandHit ? 30 : 0) +
-        Math.max(0, 40 - t.nameLower.length * 0.2);
-      for (const nt of t.nameTokens) if (SUBPART_PENALTY.has(nt) && !qSet.has(nt)) fuzzyScore -= 40;
+        (lenBonus > 0 ? lenBonus : 0);
+      const ntList = t.nameTokens;
+      for (let i = 0; i < ntList.length; i++) {
+        const nt = ntList[i];
+        if (SUBPART_PENALTY.has(nt) && !qSet.has(nt)) fuzzyScore -= 40;
+      }
       if (fuzzyScore > 0) { scored.push({ item, score: fuzzyScore }); scoredIds.add(item.id); }
     }
   }
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map((s) => s.item);
+  if (limit <= 0 || !Number.isFinite(limit)) return scored.slice(0, limit).map((s) => s.item);
+  const take = scored.length < limit ? scored.length : Math.floor(limit);
+  const out = new Array<FoodItem>(take);
+  for (let i = 0; i < take; i++) out[i] = scored[i].item;
+  return out;
 }
 
 export async function loadStaples(): Promise<FoodItem[]> {

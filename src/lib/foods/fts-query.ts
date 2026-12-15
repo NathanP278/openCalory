@@ -103,44 +103,99 @@ let dlRowCap = 64;
 let dlPrev2 = new Int32Array(dlRowCap);
 let dlPrev1 = new Int32Array(dlRowCap);
 let dlCurr = new Int32Array(dlRowCap);
+let dlBCodes = new Int32Array(dlRowCap);
 
 function damerauLevenshteinCore(a: string, b: string, bounded2: boolean): number {
-  const la = a.length, lb = b.length;
-  if (la === 0) return lb;
-  if (lb === 0) return la;
-  if (bounded2 && Math.abs(la - lb) > 2) return 3;
+  if (a === b) return 0;
+  let endA = a.length;
+  let endB = b.length;
+  if (endA === 0) return endB;
+  if (endB === 0) return endA;
+  if (bounded2 && Math.abs(endA - endB) > 2) return 3;
 
-  if (lb + 1 > dlRowCap) {
-    dlRowCap = Math.max(lb + 1, dlRowCap * 2);
+  // Trim identical prefix & suffix (mathematically exact for OSA distance)
+  let start = 0;
+  while (start < endA && start < endB && a.charCodeAt(start) === b.charCodeAt(start)) start++;
+  while (endA > start && endB > start && a.charCodeAt(endA - 1) === b.charCodeAt(endB - 1)) {
+    endA--;
+    endB--;
+  }
+  const la = endA - start;
+  const lb = endB - start;
+  if (la === 0) return bounded2 && lb > 2 ? 3 : lb;
+  if (lb === 0) return bounded2 && la > 2 ? 3 : la;
+
+  if (lb + 2 > dlRowCap) {
+    dlRowCap = Math.max(lb + 2, dlRowCap * 2);
     dlPrev2 = new Int32Array(dlRowCap);
     dlPrev1 = new Int32Array(dlRowCap);
     dlCurr = new Int32Array(dlRowCap);
+    dlBCodes = new Int32Array(dlRowCap);
   }
   let prev2 = dlPrev2, prev1 = dlPrev1, curr = dlCurr;
-  for (let j = 0; j <= lb; j++) prev1[j] = j;
-  let prev1Min = 0;
+  const bCodes = dlBCodes;
+  for (let j = 0; j < lb; j++) bCodes[j] = b.charCodeAt(start + j);
 
+  if (bounded2) {
+    const initEnd = lb < 3 ? lb : 3;
+    for (let j = 0; j <= initEnd; j++) prev1[j] = j;
+    let prev1Min = 0;
+    let aiPrev = -1;
+    for (let i = 1; i <= la; i++) {
+      const ai = a.charCodeAt(start + i - 1);
+      const jStart = i > 2 ? i - 2 : 1;
+      const jEnd = i + 2 < lb ? i + 2 : lb;
+      if (jStart === 1) curr[0] = i;
+      else curr[jStart - 1] = 3;
+      let currMin = 3;
+      for (let j = jStart; j <= jEnd; j++) {
+        const bj = bCodes[j - 1];
+        let val = prev1[j] + 1;
+        const ins = curr[j - 1] + 1;
+        if (ins < val) val = ins;
+        const sub = prev1[j - 1] + (ai === bj ? 0 : 1);
+        if (sub < val) val = sub;
+        if (i > 1 && j > 1 && ai === bCodes[j - 2] && aiPrev === bj) {
+          const trans = prev2[j - 2] + 1;
+          if (trans < val) val = trans;
+        }
+        curr[j] = val;
+        if (val < currMin) currMin = val;
+      }
+      if (jEnd < lb) curr[jEnd + 1] = 3;
+      if (prev1Min > 2 && currMin > 2) return 3;
+      prev1Min = currMin;
+      aiPrev = ai;
+      const tmp = prev2;
+      prev2 = prev1;
+      prev1 = curr;
+      curr = tmp;
+    }
+    const res = prev1[lb];
+    return res > 2 ? 3 : res;
+  }
+
+  for (let j = 0; j <= lb; j++) prev1[j] = j;
+  let aiPrev = -1;
   for (let i = 1; i <= la; i++) {
     curr[0] = i;
-    let currMin = i;
-    const ai = a.charCodeAt(i - 1);
-    const aiPrev = i > 1 ? a.charCodeAt(i - 2) : -1;
+    const ai = a.charCodeAt(start + i - 1);
+    let bjPrev = -1;
     for (let j = 1; j <= lb; j++) {
-      const bj = b.charCodeAt(j - 1);
+      const bj = bCodes[j - 1];
       let val = prev1[j] + 1;
       const ins = curr[j - 1] + 1;
       if (ins < val) val = ins;
       const sub = prev1[j - 1] + (ai === bj ? 0 : 1);
       if (sub < val) val = sub;
-      if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && aiPrev === bj) {
+      if (i > 1 && j > 1 && ai === bjPrev && aiPrev === bj) {
         const trans = prev2[j - 2] + 1;
         if (trans < val) val = trans;
       }
       curr[j] = val;
-      if (val < currMin) currMin = val;
+      bjPrev = bj;
     }
-    if (bounded2 && prev1Min > 2 && currMin > 2) return 3;
-    prev1Min = currMin;
+    aiPrev = ai;
     const tmp = prev2;
     prev2 = prev1;
     prev1 = curr;
