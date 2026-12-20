@@ -197,7 +197,7 @@ function BarcodeScannerContent({ date, mealSlot, onClose }: Omit<BarcodeScannerD
         aria-modal="true"
         aria-label="Barcode Scanner"
         data-testid="barcode-scanner-drawer"
-        className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72 animate-backdrop-in"
+        className="side-rail-overlay fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72 animate-backdrop-in"
         onClick={onClose}
       >
         <div

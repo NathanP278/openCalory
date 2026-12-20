@@ -369,7 +369,7 @@ export function OnboardingWizard({ open, onClose, initialGoals = null }: Onboard
         e.preventDefault();
         onClose();
       }}
-      className="onboarding-dialog fixed inset-0 z-50 m-0 max-w-none max-h-none w-full h-full bg-transparent p-3 sm:p-6 border-0 open:flex items-end sm:items-center justify-center"
+      className="onboarding-dialog side-rail-overlay fixed inset-0 z-50 m-0 max-w-none max-h-none w-full h-full bg-transparent p-3 sm:p-6 border-0 open:flex items-end sm:items-center justify-center"
     >
       <motion.div
         ref={panelRef}

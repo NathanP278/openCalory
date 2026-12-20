@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { RotateCcw, X } from "lucide-react";
 import { useLoggerStore } from "@/stores/logger-store";
+import { useSideRailLayout } from "@/hooks/use-side-rail-layout";
 import {
   SPRING_EXPRESSIVE,
   isTestEnvironment,
@@ -15,6 +16,7 @@ const AUTO_DISMISS_MS = 5000;
 
 export function UndoToast() {
   const pathname = usePathname() ?? "/";
+  const isSideRail = useSideRailLayout();
   const undoToast = useLoggerStore((s) => s.undoToast);
   const dismissUndoToast = useLoggerStore((s) => s.dismissUndoToast);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,10 +115,14 @@ export function UndoToast() {
     <div
       role="region"
       aria-label="Notifications"
-      className={`fixed inset-x-0 lg:left-[232px] z-50 flex justify-center px-4 pointer-events-none ${
-        hasQuickSearchBar
-          ? "bottom-[calc(8.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
-          : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6"
+      className={`fixed z-50 flex justify-center px-4 pointer-events-none ${
+        isSideRail
+          ? "side-rail-toast-region left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+          : `inset-x-0 lg:left-[232px] ${
+              hasQuickSearchBar
+                ? "bottom-[calc(8.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
+                : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6"
+            }`
       }`}
     >
       <div className="sr-only" aria-live="polite" aria-atomic="true">

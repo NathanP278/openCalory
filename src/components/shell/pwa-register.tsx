@@ -35,7 +35,7 @@ export function PwaRegister() {
   }
 
   return (
-    <div className="fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] lg:top-16 inset-x-0 lg:left-[232px] z-50 flex justify-center px-4 pointer-events-none">
+    <div className="side-rail-overlay fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] lg:top-16 inset-x-0 lg:left-[232px] z-50 flex justify-center px-4 pointer-events-none">
       <aside
         role="status"
         aria-live="polite"

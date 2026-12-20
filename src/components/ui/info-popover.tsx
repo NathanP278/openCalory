@@ -11,6 +11,8 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
+import { getUsableViewportRange } from '@/lib/layout/side-rail';
+import { useSideRailLayout } from '@/hooks/use-side-rail-layout';
 
 export interface InfoPopoverProps {
   label: string;
@@ -72,7 +74,10 @@ export function InfoPopover({
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const supportsPopover = mounted && detectNativePopover();
-  const supportsAnchor = mounted && supportsPopover && detectAnchorPositioning();
+  // Anchor fallbacks only flip at the window edge, which would let the panel
+  // sit in a side status column; position it in JS within the usable area.
+  const isSideRail = useSideRailLayout();
+  const supportsAnchor = mounted && supportsPopover && detectAnchorPositioning() && !isSideRail;
 
   // Sync React `open` state with native Popover API toggle events
   useEffect(() => {
@@ -127,15 +132,16 @@ export function InfoPopover({
 
     const triggerRect = trigger.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
+    const usable = getUsableViewportRange();
     const panelWidth =
-      panelRect.width || Math.min(256, window.innerWidth - VIEWPORT_MARGIN * 2);
+      panelRect.width || Math.min(256, usable.right - usable.left - VIEWPORT_MARGIN * 2);
     const panelHeight = panelRect.height || 88;
 
     const idealLeft =
       align === 'right' ? triggerRect.right - panelWidth : triggerRect.left;
     const left = Math.max(
-      VIEWPORT_MARGIN,
-      Math.min(idealLeft, window.innerWidth - panelWidth - VIEWPORT_MARGIN)
+      usable.left + VIEWPORT_MARGIN,
+      Math.min(idealLeft, usable.right - panelWidth - VIEWPORT_MARGIN)
     );
 
     const belowTop = triggerRect.bottom + TRIGGER_GAP;

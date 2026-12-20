@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { db } from '@/lib/db/opencalory-db';
 import { EASE_EXPRESSIVE, SPRING_SHEET, isTestEnvironment, triggerHaptic } from '@/lib/motion';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
+import { getUsableViewportRange } from '@/lib/layout/side-rail';
 
 export interface DatePickerPopoverProps {
   activeDate: string;
@@ -49,7 +50,8 @@ export function DatePickerPopover({
     if (!isOpen || !popoverRef.current || typeof window === 'undefined') { setShiftX(0); return; }
     const rect = popoverRef.current.getBoundingClientRect();
     const margin = 16;
-    const delta = rect.right > window.innerWidth - margin ? window.innerWidth - margin - rect.right : rect.left < margin ? margin - rect.left : 0;
+    const usable = getUsableViewportRange();
+    const delta = rect.right > usable.right - margin ? usable.right - margin - rect.right : rect.left < usable.left + margin ? usable.left + margin - rect.left : 0;
     setShiftX(Math.round(delta));
   }, [isOpen, align]);
 
@@ -155,7 +157,7 @@ export function DatePickerPopover({
               transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
               style={shiftX !== 0 ? { marginLeft: `${shiftX}px` } : undefined}
-              className={`fixed inset-x-4 top-[max(4.5rem,env(safe-area-inset-top))] sm:inset-x-auto sm:absolute sm:top-full sm:mt-2 ${alignClasses} z-50 w-auto sm:w-80`}
+              className={`side-rail-popover fixed inset-x-4 top-[max(4.5rem,env(safe-area-inset-top))] sm:inset-x-auto sm:absolute sm:top-full sm:mt-2 ${alignClasses} z-50 w-auto sm:w-80`}
             >
               <div className="surface-elevated-sheet rounded-2xl p-3.5 sm:p-4">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">

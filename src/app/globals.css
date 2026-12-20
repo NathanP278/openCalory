@@ -59,6 +59,19 @@
 
 :root {
   color-scheme: dark;
+  /* Compact right-side rail (html.side-rail), placed inside the OS status
+     column. The column's width always comes from env(safe-area-inset-right).
+     --side-rail-width must match SIDE_RAIL_WIDTH_PX in lib/layout/side-rail.ts.
+     --side-rail-status-clearance is the top of the column kept free for the
+     camera, clock and status icons. WebKit does not expose that height, so it
+     is a fixed allowance: the rail is anchored to the column's foot and
+     scrolls rather than ever entering this area. On an iPhone Duo (Home
+     Screen app) the status area ended above 240px on the folded cover and
+     above 200px unfolded in landscape; the larger value is used everywhere,
+     including postures that were not measured. */
+  --side-rail-width: 3.25rem;
+  --side-rail-gap: 0.5rem;
+  --side-rail-status-clearance: 240px;
   --background: #09090b;
   --foreground: #fafafa;
   --card: #111216;
@@ -188,6 +201,9 @@
     scroll-padding-top: max(1rem, env(safe-area-inset-top, 0px));
     scroll-padding-bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px));
   }
+  html.side-rail {
+    scroll-padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
   @media (min-width: 1024px) {
     html {
       scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
@@ -216,6 +232,9 @@
   img, a { -webkit-user-drag: none; }
   a { text-underline-offset: 3px; }
   @media (display-mode: standalone) { html, body { overscroll-behavior-y: none; } }
+  /* No bounce at the page's ends in the side-rail layout either: a bouncing
+     page carries fixed chrome with it, and the rail should not move. */
+  html.side-rail, html.side-rail body { overscroll-behavior-y: none; }
   :where(a, code) { overflow-wrap: anywhere; }
   ::selection { background-color: color-mix(in srgb, var(--macro-calories) 26%, transparent); color: var(--foreground); }
   @supports not (scrollbar-color: auto) {
@@ -241,7 +260,97 @@
     html.keyboard-open .modal-viewport-sheet { height: 100%; max-height: 100%; padding-bottom: 0.75rem; }
   }
   @media (max-width: 1023px) {
-    html.keyboard-open .mobile-bottom-chrome { opacity: 0; pointer-events: none; visibility: hidden; }
+    html.keyboard-open .mobile-bottom-chrome,
+    html.keyboard-open .side-rail-chrome { opacity: 0; pointer-events: none; visibility: hidden; }
+  }
+
+  /* Right-hand OS status column (html.side-rail): its top holds the camera,
+     clock and status icons and the rest holds the rail. Every popup lays out
+     only beside it. A transparent border as wide as each side inset keeps the
+     panel out of the column, while the backdrop still covers and dims it, and
+     a tap there lands on the backdrop and closes the popup. */
+  html.side-rail :is(.modal-viewport-overlay, .side-rail-overlay) {
+    border-left: env(safe-area-inset-left, 0px) solid transparent;
+    border-right: env(safe-area-inset-right, 0px) solid transparent;
+  }
+  /* Popups rendered inside the page share its stacking context (it has a
+     view-transition-name), which sits below the rail. Lift the page above the
+     rail while it holds one, so the backdrop covers the rail as it does for
+     the shell's own sheets. */
+  html.side-rail [data-shell-layout="side-rail"] > main:has([aria-modal="true"]) {
+    z-index: 45;
+  }
+  /* While a popup is open the page behind it holds still, so a swipe in the
+     popup scrolls the popup's own list or nothing. Home Screen apps on iOS
+     otherwise hand the swipe to the page whenever it starts outside a list or
+     the list is at its end, and can keep handing it there for later swipes.
+     iOS ignores this while the keyboard is up; lib/layout/modal-touch-guard
+     covers that case. */
+  html.side-rail:has(:modal, [aria-modal="true"]) {
+    overflow: hidden;
+  }
+  /* The rail sits on what is on screen, not on the layout viewport. iOS can
+     leave the visible area shorter than or panned within the layout viewport
+     (after fold/unfold or an app switch); fixed chrome then drifts as the page
+     scrolls. VisualViewportSync publishes the visible area as --vv-offset-top
+     and --vvh whenever it differs; otherwise this is the full viewport. */
+  .side-rail-chrome {
+    top: calc(var(--vv-offset-top, 0px) + env(safe-area-inset-top, 0px) + var(--side-rail-status-clearance));
+    bottom: calc(100% - var(--vv-offset-top, 0px) - var(--vvh, 100%) + env(safe-area-inset-bottom, 0px) + var(--side-rail-gap));
+  }
+  @media (max-width: 639px) {
+    html.side-rail .side-rail-popover {
+      left: calc(env(safe-area-inset-left, 0px) + 1rem);
+      right: calc(env(safe-area-inset-right, 0px) + 1rem);
+    }
+  }
+  /* The column is reported (env() inset) but hidden from the page: the
+     visual viewport stops at the column's edge, so the column can't show or
+     take taps. Put the rail just inside the usable edge instead, and keep
+     content and toasts clear of it. */
+  html.side-rail.side-rail-edge .side-rail-chrome {
+    top: calc(var(--vv-offset-top, 0px) + env(safe-area-inset-top, 0px) + var(--side-rail-gap));
+    right: calc(env(safe-area-inset-right, 0px) + var(--side-rail-gap));
+  }
+  html.side-rail.side-rail-edge [data-shell-layout="side-rail"] {
+    padding-right: calc(env(safe-area-inset-right, 0px) + var(--side-rail-width) + var(--side-rail-gap));
+  }
+  /* The toast region already ends at env(safe-area-inset-right). */
+  html.side-rail.side-rail-edge .side-rail-toast-region {
+    padding-right: calc(var(--side-rail-width) + 2 * var(--side-rail-gap));
+  }
+  /* Folded cover with the keyboard up: about 300px remain. Drop the sheet's
+     grabber, subtitle and spare padding so the food search results keep
+     room to show and scroll. */
+  @media (max-width: 639px) {
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill {
+      padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
+    }
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill > .modal-viewport-sheet {
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+    }
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill .keyboard-compact-hide {
+      display: none;
+    }
+  }
+  /* Wide side-rail postures (e.g. unfolded landscape): while the keyboard is
+     up, pin the sheet to the top of the visible viewport and let the results
+     list shrink and scroll instead of clipping it at its desktop min-height. */
+  @media (min-width: 640px) {
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill {
+      justify-content: flex-start;
+      padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+      padding-bottom: 0.5rem;
+    }
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill > .modal-viewport-sheet {
+      height: 100%;
+      max-height: 100%;
+    }
+    html.side-rail.keyboard-open .modal-viewport-keyboard-fill .modal-viewport-scroll {
+      min-height: 0;
+      max-height: none;
+    }
   }
   html.keyboard-open .surface-elevated-sheet,
   html.keyboard-open .surface-floating-bar {

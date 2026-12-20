@@ -292,7 +292,7 @@ export function BackupPanel({ className }: { className?: string }) {
           aria-modal="true"
           aria-label="Confirm replace backup import"
           data-testid="replace-confirm-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 animate-backdrop-in"
+          className="side-rail-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 animate-backdrop-in"
           onClick={handleCancelReplace}
         >
           <div className="w-full max-w-md surface-elevated-sheet rounded-xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>

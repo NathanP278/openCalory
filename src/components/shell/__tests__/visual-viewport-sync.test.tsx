@@ -3,6 +3,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, act } from "@testing-library/react";
 import { VisualViewportSync } from "../visual-viewport-sync";
 
+// The on-screen keyboard only opens for a focused text field.
+function focusTextField(): HTMLInputElement {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.setAttribute("data-test-text-field", "");
+  document.body.appendChild(input);
+  input.focus();
+  return input;
+}
+
 describe("VisualViewportSync", () => {
   const originalInnerHeight = window.innerHeight;
   const originalInnerWidth = window.innerWidth;
@@ -36,6 +46,7 @@ describe("VisualViewportSync", () => {
     document.documentElement.style.removeProperty("--vvh");
     document.documentElement.style.removeProperty("--vv-offset-top");
     document.documentElement.classList.remove("keyboard-open");
+    document.querySelectorAll("[data-test-text-field]").forEach((el) => el.remove());
     vi.restoreAllMocks();
   });
 
@@ -64,6 +75,7 @@ describe("VisualViewportSync", () => {
 
     // Simulate iOS keyboard opening and shifting visual viewport upward
     act(() => {
+      focusTextField();
       mockVv.height = 508;
       mockVv.offsetTop = 180;
       listeners.get("resize")?.forEach((fn) => fn(new Event("resize")));
@@ -124,6 +136,11 @@ describe("VisualViewportSync", () => {
     removeSpy.mockClear();
 
     // First keyboard open writes --vvh and --vv-offset-top once
+    act(() => {
+      focusTextField();
+    });
+    setSpy.mockClear();
+    removeSpy.mockClear();
     act(() => {
       mockVv.height = 508;
       mockVv.offsetTop = 120;
@@ -222,6 +239,7 @@ describe("VisualViewportSync", () => {
 
     // Open keyboard on mobile
     act(() => {
+      focusTextField();
       mockVv.height = 500;
       mockVv.offsetTop = 100;
       listeners.get("resize")?.forEach((fn) => fn(new Event("resize")));

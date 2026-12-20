@@ -48,7 +48,7 @@ export function BootSplashOverlay({
       aria-label={isLocked ? "Cloud Sync Access Required" : statusLabel}
       data-testid="boot-splash-overlay"
       data-boot-mode={mode}
-      className={`fixed inset-0 z-[90] flex flex-col items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-background overflow-y-auto ${
+      className={`side-rail-overlay fixed inset-0 z-[90] flex flex-col items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-background overflow-y-auto ${
         exiting ? "boot-splash-exit pointer-events-none" : "boot-splash-enter"
       }`}
     >

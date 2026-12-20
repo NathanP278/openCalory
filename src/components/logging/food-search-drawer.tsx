@@ -719,7 +719,7 @@ function FoodSearchContent({
       animate={{ opacity: 1 }}
       exit={isTestEnvironment() ? undefined : { opacity: 0 }}
       transition={{ duration: 0.24, ease: EASE_EXPRESSIVE }}
-      className="modal-viewport-overlay z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72"
+      className="modal-viewport-overlay modal-viewport-keyboard-fill z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72"
       onClick={onClose}
     >
       <motion.div
@@ -731,7 +731,7 @@ function FoodSearchContent({
         className="modal-viewport-sheet w-full max-w-lg lg:max-w-2xl mx-auto surface-elevated-sheet rounded-t-2xl sm:rounded-xl px-4 sm:px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
+        <div className="keyboard-compact-hide w-9 h-1 rounded-full bg-border mx-auto mb-3 shrink-0 sm:hidden" aria-hidden="true" />
         <div className="shrink-0 flex items-center justify-between pb-3 border-b border-border">
           <div className="flex items-center gap-2.5">
             {selectedFood ? (
@@ -752,7 +752,7 @@ function FoodSearchContent({
               <h2 style={{ viewTransitionName: 'selected-food-header' }} className="text-sm font-semibold text-foreground line-clamp-1">
                 {selectedFood ? selectedFood.name : 'Search Foods'}
               </h2>
-              <p className="text-[11px] text-muted-foreground">Logging for {effectiveDate}</p>
+              <p className="keyboard-compact-hide text-[11px] text-muted-foreground">Logging for {effectiveDate}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -862,7 +862,7 @@ function FoodSearchContent({
             <div
               ref={resultsContainerRef}
               data-testid="food-search-results"
-              className="flex-1 overflow-y-auto overscroll-contain space-y-1.5 min-h-0 sm:min-h-[280px] sm:max-h-[420px] pr-0.5"
+              className="modal-viewport-scroll flex-1 overflow-y-auto overscroll-contain space-y-1.5 min-h-0 sm:min-h-[280px] sm:max-h-[420px] pr-0.5"
             >
               {displayedEntries.length > 0 ? (
                 <>
