@@ -29,7 +29,7 @@ export interface BottomNavProps {
   onDirectAction?: (action: QuickActionType) => void;
 }
 
-interface NavItem {
+export interface NavItem {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -45,19 +45,27 @@ const NAV_ITEMS_RIGHT: NavItem[] = [
   { label: "Recipes", href: "/recipes", icon: UtensilsCrossed },
 ];
 
+/** Primary mobile destinations, shared with the compact side rail. */
+export const MOBILE_NAV_ITEMS: readonly NavItem[] = [...NAV_ITEMS_LEFT, ...NAV_ITEMS_RIGHT];
+
+export function isMobileNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Routes that show the quick food search / barcode / AI scan controls. */
+export function hasMobileQuickSearch(pathname: string): boolean {
+  return pathname === "/" || pathname.startsWith("/log");
+}
+
 export function BottomNav({ onOpenQuickActions, onDirectAction }: BottomNavProps) {
   const pathname = usePathname() ?? "/";
   const setCommandPaletteOpen = useLoggerStore((s) => s.setCommandPaletteOpen);
   const { isLocalOnly } = useLocalOnlyConfig();
 
-  const showQuickSearchBar =
-    Boolean(onDirectAction) &&
-    (pathname === "/" || pathname.startsWith("/log"));
+  const showQuickSearchBar = Boolean(onDirectAction) && hasMobileQuickSearch(pathname);
 
-  const isItemActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const isItemActive = (href: string) => isMobileNavItemActive(pathname, href);
 
   const renderNavLink = (item: NavItem) => {
     const Icon = item.icon;

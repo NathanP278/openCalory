@@ -214,6 +214,17 @@ describe('Task 6: Calendar Date Picker, Copy From Date & Multi-Select Save as Re
   });
 
   describe('CopyFromDateDrawer', () => {
+    it('renders into document.body so an animated card cannot confine its overlay', () => {
+      render(
+        <div data-testid="animated-card" style={{ transform: 'translateY(0px)' }}>
+          <CopyFromDateDrawer open targetDate="2026-11-20" onClose={vi.fn()} />
+        </div>
+      );
+      const dialog = screen.getByRole('dialog', { name: /copy from date/i });
+      expect(screen.getByTestId('animated-card').contains(dialog)).toBe(false);
+      expect(dialog.parentElement).toBe(document.body);
+    });
+
     it('defaults to yesterday, copies only checked entries from any past date, and undoes exact cloned IDs', async () => {
       await db.foodLogs.bulkPut([
         makeEntry('y-1', '2026-11-19', 'Yesterday Toast', { calories: 180 }),

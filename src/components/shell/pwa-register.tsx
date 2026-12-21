@@ -229,7 +229,7 @@ export function PwaRegister() {
   }
 
   return (
-    <div className="fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] lg:top-16 inset-x-0 lg:left-[232px] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
+    <div className="side-rail-overlay side-rail-toast-region fixed top-[calc(env(safe-area-inset-top,0px)+0.5rem)] lg:top-16 inset-x-0 lg:left-[232px] z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
       {isOffline && (
         <aside
           role="status"

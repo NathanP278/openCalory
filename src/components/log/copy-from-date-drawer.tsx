@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertCircle, Calendar, Check, CopyPlus, X } from 'lucide-react';
@@ -105,7 +106,7 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
       animate={{ opacity: 1 }}
       exit={isTest ? undefined : { opacity: 0 }}
       transition={{ duration: 0.24, ease: EASE_EXPRESSIVE }}
-      className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72"
+      className="side-rail-overlay fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center sm:p-6 bg-black/72"
       onClick={onClose}
     >
       <motion.div
@@ -265,9 +266,12 @@ function CopyFromDateContent({ targetDate, onClose }: { targetDate: string; onCl
 }
 
 export function CopyFromDateDrawer({ open, targetDate, onClose }: CopyFromDateDrawerProps) {
-  return (
+  const drawer = (
     <AnimatePresence>
       {open && <CopyFromDateContent key={targetDate} targetDate={targetDate} onClose={onClose} />}
     </AnimatePresence>
   );
+  // Rendered from inside an animated card whose transform would otherwise
+  // become the containing block and confine this "fixed" overlay to the card.
+  return typeof document !== 'undefined' ? createPortal(drawer, document.body) : drawer;
 }

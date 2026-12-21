@@ -8,6 +8,7 @@ import { AnimatePresence } from "motion/react";
 import { Lock, Monitor, Moon, Plus, ScanBarcode, Search, Settings, ShieldCheck, Sparkles, Sun, X } from "lucide-react";
 import { BottomNav } from "./bottom-nav";
 import { DesktopSidebar } from "./desktop-sidebar";
+import { SideRailNav } from "./side-rail-nav";
 import { QuickActionDock, QuickActionType } from "./quick-action-dock";
 import { UndoToast } from "./undo-toast";
 import { CommandPalette } from "./command-palette";
@@ -26,6 +27,8 @@ import { initClientCatalogIfCached } from "@/lib/foods/client-catalog";
 import { parseSuiteWeightDeepLink } from "@/lib/suite/handoff";
 import { isTestEnvironment, triggerHaptic } from "@/lib/motion";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { useSideRailLayout } from "@/hooks/use-side-rail-layout";
+import { installModalTouchGuard } from "@/lib/layout/modal-touch-guard";
 
 const EditLogEntryDrawer = dynamic(() => import("@/components/logging/edit-log-entry-drawer").then((m) => m.EditLogEntryDrawer), { ssr: false });
 const BarcodeScannerDrawer = dynamic(() => import("@/components/scanner/barcode-scanner-drawer").then((m) => m.BarcodeScannerDrawer), { ssr: false });
@@ -219,6 +222,14 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
   const openWeightPrefill = useLoggerStore((s) => s.openWeightPrefill);
   const syncAuthLocked = useLoggerStore((s) => s.syncAuthLocked);
   const { isLocalOnly } = useLocalOnlyConfig();
+  const isSideRail = useSideRailLayout();
+
+  // Swipes in an open popup scroll the popup, never the page behind it,
+  // including while the keyboard is up (where iOS ignores the CSS hold).
+  useEffect(() => {
+    if (!isSideRail) return;
+    return installModalTouchGuard(document);
+  }, [isSideRail]);
 
   // Handle openSuite confirmation-gated deep-link weight handoff (/?suiteImport=weight&kg=...&date=...)
   useEffect(() => {
@@ -363,10 +374,15 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
       <DesktopSidebar onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
       <div
         data-testid="app-shell-container"
-        className={`flex-1 min-w-0 w-full lg:w-auto min-h-dvh flex flex-col relative pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
-          hasQuickSearchBar
-            ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-8"
-            : "pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-8"
+        data-shell-layout={isSideRail ? "side-rail" : "default"}
+        className={`flex-1 min-w-0 w-full lg:w-auto min-h-dvh flex flex-col relative pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] ${
+          isSideRail
+            ? "pr-[env(safe-area-inset-right)] pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            : `pr-[env(safe-area-inset-right)] ${
+                hasQuickSearchBar
+                  ? "pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(10rem+env(safe-area-inset-bottom))] lg:pb-8"
+                  : "pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:pb-[calc(6.75rem+env(safe-area-inset-bottom))] lg:pb-8"
+              }`
         }`}
       >
         <DesktopTopBar onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
@@ -413,7 +429,11 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
 
         <UndoToast />
         <CommandPalette />
-        <BottomNav onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
+        {isSideRail ? (
+          <SideRailNav onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
+        ) : (
+          <BottomNav onOpenQuickActions={openQuickActions} onDirectAction={handleAction} />
+        )}
         <QuickActionDock open={isDockOpen} onAction={handleAction} onClose={() => setIsDockOpen(false)} />
         <QuickAddDrawer open={activeSheet === "quick-add"} date={activeDate} mealSlot={activeMealSlot} onClose={closeSheet} />
         <FoodSearchDrawer open={activeSheet === "search"} date={activeDate} mealSlot={activeMealSlot} onClose={closeSheet} />

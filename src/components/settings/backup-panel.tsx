@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Download, Upload, AlertCircle, CheckCircle2, Database, ShieldAlert, FileSpreadsheet, X } from "lucide-react";
 import { exportBackupJson, importBackupJson } from "@/lib/db/backup";
 import { buildFoodLogsCsv, buildDailySummaryCsv, buildWeightLogsCsv } from "@/lib/db/csv-export";
@@ -286,67 +287,70 @@ export function BackupPanel({ className }: { className?: string }) {
         </div>
       )}
 
-      {pendingReplaceFile && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm replace backup import"
-          data-testid="replace-confirm-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 animate-backdrop-in"
-          onClick={handleCancelReplace}
-        >
-          <div className="w-full max-w-md surface-elevated-sheet rounded-xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[var(--neutral-over)]/15 flex items-center justify-center text-[var(--neutral-over)] shrink-0">
-                  <ShieldAlert className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">Replace all local data?</h3>
-                  <p className="text-[11px] text-muted-foreground truncate max-w-[240px]">{pendingReplaceFile.name}</p>
-                </div>
-              </div>
-              <button type="button" onClick={handleCancelReplace} aria-label="Cancel replace import" className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated">
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              This will permanently wipe your current local records before restoring from the selected backup file.
-            </p>
-            {localRecordCounts && (
-              <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-surface-sub border border-border text-xs tabular-nums">
-                {([
-                  ["Food logs", localRecordCounts.foodLogs],
-                  ["Weigh-ins", localRecordCounts.weightLogs],
-                  ["Recipes", localRecordCounts.customRecipes],
-                  ["Saved foods", localRecordCounts.foodsCache],
-                ] as const).map(([label, count]) => (
-                  <div key={label} className="flex items-center justify-between">
-                    <span className="text-muted-foreground">{label}</span>
-                    <strong className="text-foreground">{count.toLocaleString()}</strong>
+      {pendingReplaceFile && (() => {
+        const modal = (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm replace backup import"
+            data-testid="replace-confirm-modal"
+            className="side-rail-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 animate-backdrop-in"
+            onClick={handleCancelReplace}
+          >
+            <div className="w-full max-w-md surface-elevated-sheet rounded-xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--neutral-over)]/15 flex items-center justify-center text-[var(--neutral-over)] shrink-0">
+                    <ShieldAlert className="w-4 h-4" aria-hidden="true" />
                   </div>
-                ))}
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">Replace all local data?</h3>
+                    <p className="text-[11px] text-muted-foreground truncate max-w-[240px]">{pendingReplaceFile.name}</p>
+                  </div>
+                </div>
+                <button type="button" onClick={handleCancelReplace} aria-label="Cancel replace import" className="touch-target tactile-press p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-elevated">
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
-            )}
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button type="button" onClick={handleCancelReplace} className="touch-target h-9 px-4 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const file = pendingReplaceFile;
-                  setPendingReplaceFile(null);
-                  if (file) void executeImportFile(file, "replace");
-                }}
-                className="touch-target h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
-              >
-                Replace All Data
-              </button>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                This will permanently wipe your current local records before restoring from the selected backup file.
+              </p>
+              {localRecordCounts && (
+                <div className="grid grid-cols-2 gap-2 p-3 rounded-lg bg-surface-sub border border-border text-xs tabular-nums">
+                  {([
+                    ["Food logs", localRecordCounts.foodLogs],
+                    ["Weigh-ins", localRecordCounts.weightLogs],
+                    ["Recipes", localRecordCounts.customRecipes],
+                    ["Saved foods", localRecordCounts.foodsCache],
+                  ] as const).map(([label, count]) => (
+                    <div key={label} className="flex items-center justify-between">
+                      <span className="text-muted-foreground">{label}</span>
+                      <strong className="text-foreground">{count.toLocaleString()}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onClick={handleCancelReplace} className="touch-target h-9 px-4 rounded-lg liquid-pill-glass text-xs font-semibold text-foreground">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const file = pendingReplaceFile;
+                    setPendingReplaceFile(null);
+                    if (file) void executeImportFile(file, "replace");
+                  }}
+                  className="touch-target h-9 px-4 rounded-lg liquid-pill-primary text-xs font-semibold"
+                >
+                  Replace All Data
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+        return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
+      })()}
     </section>
   );
 }

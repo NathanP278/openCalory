@@ -18,6 +18,7 @@ import {
 } from './diary-entries-view';
 import { RecipeBuilderModal } from '@/components/recipes/recipe-builder-modal';
 import { triggerHaptic } from '@/lib/motion';
+import { useSideRailLayout } from '@/hooks/use-side-rail-layout';
 import type { CustomRecipe, CustomRecipeIngredient, FoodLogEntry, UserGoals } from '@/types/nutrition';
 import { Plus, RotateCcw, Trash2, Check, CopyPlus, Calendar, ChefHat, CheckSquare, X } from 'lucide-react';
 
@@ -40,6 +41,7 @@ export function MealSlotsView() {
   const openSheet = useLoggerStore((s) => s.openSheet);
   const setEditingEntry = useLoggerStore((s) => s.setEditingEntry);
   const showUndoToast = useLoggerStore((s) => s.showUndoToast);
+  const isSideRail = useSideRailLayout();
 
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [expandedEntryId, setExpandedEntryId] = useState<string | null>(null);
@@ -464,7 +466,11 @@ export function MealSlotsView() {
             role="region"
             aria-label="Multi-select actions"
             data-testid="multi-select-action-bar"
-            className="sticky bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] lg:bottom-4 z-30 surface-elevated-sheet rounded-xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in"
+            className={`sticky ${
+              isSideRail
+                ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
+                : 'bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(9.25rem+env(safe-area-inset-bottom))] lg:bottom-4'
+            } z-30 surface-elevated-sheet rounded-xl p-3 sm:p-3.5 space-y-2.5 animate-sheet-in`}
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-foreground tabular-nums">

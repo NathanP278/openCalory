@@ -237,4 +237,22 @@ describe('BackupPanel', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('portals the replace confirmation modal into document.body so animated ancestors cannot confine it', async () => {
+    render(
+      <div data-testid="animated-settings-card" style={{ transform: 'translateY(0px)' }}>
+        <BackupPanel />
+      </div>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^replace$/i }));
+
+    const file = new File(['{"version": 2}'], 'replace.json', { type: 'application/json' });
+    fireEvent.change(screen.getByTestId('backup-file-input'), {
+      target: { files: [file] },
+    });
+
+    const modal = await screen.findByTestId('replace-confirm-modal');
+    expect(screen.getByTestId('animated-settings-card').contains(modal)).toBe(false);
+    expect(modal.parentElement).toBe(document.body);
+  });
 });
