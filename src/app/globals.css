@@ -304,6 +304,9 @@
       left: calc(env(safe-area-inset-left, 0px) + 1rem);
       right: calc(env(safe-area-inset-right, 0px) + 1rem);
     }
+    html.side-rail.side-rail-edge .side-rail-popover {
+      right: calc(env(safe-area-inset-right, 0px) + var(--side-rail-width) + var(--side-rail-gap) + 1rem);
+    }
   }
   /* The column is reported (env() inset) but hidden from the page: the
      visual viewport stops at the column's edge, so the column can't show or

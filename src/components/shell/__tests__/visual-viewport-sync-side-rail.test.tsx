@@ -398,6 +398,65 @@ describe('VisualViewportSync side rail', () => {
       unmount();
       expect(meta.content).toBe(OWN);
     });
+
+    it('stops settle timers after a bounded pass when the viewport stays collapsed', () => {
+      const { unmount } = mountUnfolded();
+      act(() => collapse());
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(meta.content).toBe(STUCK);
+      // Bounded settle pass (120/360/800ms) completes with zero dangling timers.
+      expect(vi.getTimerCount()).toBe(0);
+      unmount();
+    });
+  });
+
+  it('keeps keyboard-open and holds the rail when unfolding mid-typing under resizes-content', () => {
+    const vv = createMockVisualViewport(678, 466);
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+    setViewport(466, 678);
+    setLayoutWidth(466);
+    reportedInsets = { top: 0, right: 84, bottom: 34, left: 0 };
+
+    const { unmount } = render(<VisualViewportSync />);
+    expect(html().contains('side-rail')).toBe(true);
+
+    // Open keyboard on cover screen (resizes-content shrinks both heights).
+    let input!: HTMLInputElement;
+    act(() => {
+      input = focusTextField();
+      setViewport(466, 306);
+      vv.height = 306;
+      vv.fire('resize');
+    });
+    expect(html().contains('keyboard-open')).toBe(true);
+    expect(html().contains('side-rail')).toBe(true);
+
+    // Unfold to landscape while still typing: width jumps from 466 to 951,
+    // height stays keyboard-shrunk (330px). Must stay keyboard-open and keep the rail.
+    act(() => {
+      setViewport(951, 330);
+      setLayoutWidth(951);
+      vv.width = 951;
+      vv.height = 330;
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(html().contains('keyboard-open')).toBe(true);
+    expect(html().contains('side-rail')).toBe(true);
+    expect(getSideRailActive()).toBe(true);
+
+    // Closing the keyboard restores the full landscape viewport cleanly.
+    act(() => {
+      input.blur();
+      setViewport(951, 669);
+      vv.height = 669;
+      vv.fire('resize');
+    });
+    expect(html().contains('keyboard-open')).toBe(false);
+    expect(html().contains('side-rail')).toBe(true);
+
+    unmount();
   });
 
   it('publishes the visible area when iOS leaves it shorter than the layout viewport', () => {

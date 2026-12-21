@@ -85,6 +85,7 @@ export function VisualViewportSync() {
     const ownResizeMode = readKeyboardResizeMode(document);
     let keyboardStuck = false;
     let collapsedSince: number | null = null;
+    let inUnmeasurableState = false;
 
     const applyResizeMode = (textEntryFocused: boolean) => {
       if (!keyboardStuck) return;
@@ -129,7 +130,7 @@ export function VisualViewportSync() {
       const insets = readSafeAreaInsets(safeAreaProbe);
       applySideRail(
         shouldUseSideRail(viewport, insets),
-        isStatusColumnHidden(root.clientWidth, visibleRight, insets)
+        isStatusColumnHidden(layoutWidth, visibleRight, insets)
       );
     };
 
@@ -189,10 +190,13 @@ export function VisualViewportSync() {
       rafId = null;
 
       const currentWidth = window.innerWidth;
+      const layoutWidth = root.clientWidth || currentWidth;
       if (!vv || currentWidth >= MOBILE_BREAKPOINT_PX) {
+        inUnmeasurableState = false;
+        collapsedSince = null;
         lastWidth = currentWidth;
         applyState(null, null, false);
-        syncSideRail(currentWidth, window.innerHeight || root.clientHeight, currentWidth);
+        syncSideRail(layoutWidth, window.innerHeight || root.clientHeight, currentWidth);
         return;
       }
 
@@ -207,6 +211,7 @@ export function VisualViewportSync() {
         !isMeasurableViewport({ width: currentWidth, height: layoutHeight }) ||
         !(visualHeight > 0)
       ) {
+        const wasCollapsed = collapsedSince !== null;
         const collapsed =
           !textEntryFocused &&
           document.visibilityState === "visible" &&
@@ -223,9 +228,15 @@ export function VisualViewportSync() {
           keyboardStuck = true;
         }
         applyResizeMode(textEntryFocused);
-        scheduleSettle();
+        // Schedule one bounded settle pass when entering the unmeasurable/collapsed
+        // state rather than re-arming 120ms timers on every settle tick.
+        if (!inUnmeasurableState || (!wasCollapsed && collapsedSince !== null)) {
+          inUnmeasurableState = true;
+          scheduleSettle();
+        }
         return;
       }
+      inUnmeasurableState = false;
       collapsedSince = null;
       // Re-assert the mode: the framework may rewrite the viewport meta.
       applyResizeMode(textEntryFocused);
@@ -236,8 +247,10 @@ export function VisualViewportSync() {
         scheduleSettle();
       }
       // With no text field focused there is no keyboard, so the current size
-      // is the full viewport. Re-baseline on width changes too (orientation).
-      if (widthChanged || !textEntryFocused) {
+      // is the full viewport. Re-baseline on width changes unless the keyboard
+      // is already open under resizes-content, where unfolding would otherwise
+      // collapse the baseline to the keyboard-shrunk height and flip the rail.
+      if (!textEntryFocused || (widthChanged && !lastKeyboardOpen)) {
         maxViewportHeight = Math.max(layoutHeight, visualHeight);
       } else {
         maxViewportHeight = Math.max(maxViewportHeight, layoutHeight, visualHeight);
@@ -260,7 +273,7 @@ export function VisualViewportSync() {
       } else {
         applyState(null, null, false);
       }
-      syncSideRail(currentWidth, layoutHeight, vv.offsetLeft + vv.width, vv.scale);
+      syncSideRail(layoutWidth, layoutHeight, vv.offsetLeft + vv.width, vv.scale);
     };
 
     const scheduleSync = () => {

@@ -43,6 +43,9 @@ export const SIDE_RAIL_MAX_WIDTH_PX = 1024;
  */
 export const SIDE_RAIL_WIDTH_PX = 52;
 
+/** Matches `--side-rail-gap: 0.5rem` in globals.css. */
+export const SIDE_RAIL_GAP_PX = 8;
+
 /**
  * Wider viewports are ordinary phones in landscape (roughly 2:1 or wider),
  * where some Android browsers report a one-sided display-cutout inset. Those
@@ -157,8 +160,8 @@ export function subscribeSideRail(listener: () => void): () => void {
 /**
  * Horizontal range, in CSS px, that floating popovers should stay inside.
  * While the side rail is active that is the area beside the status column
- * (measured from the layout viewport, so it also holds when the column is
- * hidden from the page); otherwise it is the whole window, as before.
+ * (plus the rail width and gap when `side-rail-edge` docks the rail inside the
+ * usable edge); otherwise it is the whole window, as before.
  */
 export function getUsableViewportRange(doc: Document = document): { left: number; right: number } {
   const win = doc.defaultView;
@@ -166,5 +169,11 @@ export function getUsableViewportRange(doc: Document = document): { left: number
   if (!getSideRailActive()) return { left: 0, right: windowWidth };
   const layoutWidth = doc.documentElement.clientWidth || windowWidth;
   const insets = readSafeAreaInsets(doc.querySelector("[data-safe-area-probe]"));
-  return { left: insets.left, right: Math.max(insets.left, layoutWidth - insets.right) };
+  const edgeClearance = doc.documentElement.classList.contains("side-rail-edge")
+    ? SIDE_RAIL_WIDTH_PX + SIDE_RAIL_GAP_PX
+    : 0;
+  return {
+    left: insets.left,
+    right: Math.max(insets.left, layoutWidth - insets.right - edgeClearance),
+  };
 }

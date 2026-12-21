@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import {
+  SIDE_RAIL_GAP_PX,
   SIDE_RAIL_MAX_ASPECT_RATIO,
   SIDE_RAIL_MAX_WIDTH_PX,
   SIDE_RAIL_WIDTH_PX,
@@ -167,6 +168,7 @@ describe('safe-area probe', () => {
 describe('usable viewport range', () => {
   afterEach(() => {
     setSideRailActive(false);
+    document.documentElement.classList.remove('side-rail-edge');
     document.querySelectorAll('[data-safe-area-probe]').forEach((el) => el.remove());
     delete (document.documentElement as unknown as Record<string, unknown>).clientWidth;
     vi.restoreAllMocks();
@@ -192,6 +194,16 @@ describe('usable viewport range', () => {
     reportColumn(84);
     setSideRailActive(true);
     expect(getUsableViewportRange()).toEqual({ left: 0, right: 382 });
+  });
+
+  it('also clears the edge-docked rail when side-rail-edge is active', () => {
+    reportColumn(84);
+    setSideRailActive(true);
+    document.documentElement.classList.add('side-rail-edge');
+    expect(getUsableViewportRange()).toEqual({
+      left: 0,
+      right: 466 - 84 - SIDE_RAIL_WIDTH_PX - SIDE_RAIL_GAP_PX,
+    });
   });
 });
 

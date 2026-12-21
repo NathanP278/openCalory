@@ -81,6 +81,9 @@ export function installModalTouchGuard(doc: Document = document): () => void {
   let gesture: Gesture | null = null;
   let fling: { el: HTMLElement; pos: number; v: number; last: number; raf: number } | null = null;
   let swallowClickUntil = 0;
+  let touchMoveAttached = false;
+
+  const hasOpenModal = () => Boolean(doc.querySelector(MODAL_SELECTOR));
 
   const stopFling = () => {
     if (!fling) return 0;
@@ -92,6 +95,10 @@ export function installModalTouchGuard(doc: Document = document): () => void {
 
   const flingStep = (t: number) => {
     if (!fling) return;
+    if (!fling.el.isConnected) {
+      fling = null;
+      return;
+    }
     // A frame's timestamp can predate the release; such a frame moves nothing.
     const dt = Math.max(0, t - fling.last);
     fling.last = Math.max(fling.last, t);
@@ -109,6 +116,13 @@ export function installModalTouchGuard(doc: Document = document): () => void {
   };
 
   const onTouchStart = (e: TouchEvent) => {
+    const modalOpen = hasOpenModal();
+    syncTouchMoveListener(modalOpen);
+    if (!modalOpen) {
+      swallowClickUntil = 0;
+      gesture = null;
+      return;
+    }
     // A tap that stops a fling only stops it, as in native lists.
     swallowClickUntil = Math.abs(stopFling()) > FLING_STOP_PX_PER_MS * 2 ? now() + SWALLOW_CLICK_MS : 0;
     const p = touchPoint(e);
@@ -121,7 +135,11 @@ export function installModalTouchGuard(doc: Document = document): () => void {
     const el = target instanceof Element ? target : null;
     const modal = el?.closest(MODAL_SELECTOR) ?? null;
     if (!modal) return "block";
+    // Native drag controls (range sliders) and horizontal text-cursor drags
+    // inside inputs must keep native touch handling instead of being cancelled.
+    if (el?.closest('input[type="range"]')) return "native";
     const axis: Axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (axis === "x" && isTextEntryElement(el)) return "native";
     const scroller = findScroller(el, modal, axis, win);
     if (axis === "x") return scroller && canScrollToward(scroller, "x", dx) ? "native" : "block";
     if (isTextEntryElement(doc.activeElement)) {
@@ -137,12 +155,16 @@ export function installModalTouchGuard(doc: Document = document): () => void {
     const g = gesture;
     const p = touchPoint(e);
     if (!g || !p) return;
-    if (!doc.querySelector(MODAL_SELECTOR)) return;
+    if (!hasOpenModal()) {
+      syncTouchMoveListener(false);
+      return;
+    }
     const dx = p.x - g.startX;
     const dy = p.y - g.startY;
     if (g.mode === "undecided") {
       if (dx === 0 && dy === 0) return;
       g.mode = decide(g, e.target, dx, dy);
+      if (g.mode === "drive") swallowClickUntil = 0;
     }
     if (g.mode === "native") return;
     if (e.cancelable) e.preventDefault();
@@ -175,16 +197,45 @@ export function installModalTouchGuard(doc: Document = document): () => void {
     e.stopPropagation();
   };
 
+  // Keep the non-passive touchmove listener attached only while a modal is open
+  // so normal page scrolling stays on iOS WebKit's passive compositor fast path.
+  const syncTouchMoveListener = (modalOpen: boolean) => {
+    if (modalOpen === touchMoveAttached) return;
+    if (modalOpen) {
+      doc.addEventListener("touchmove", onTouchMove, { capture: true, passive: false });
+      touchMoveAttached = true;
+    } else {
+      doc.removeEventListener("touchmove", onTouchMove, { capture: true });
+      touchMoveAttached = false;
+      gesture = null;
+      stopFling();
+    }
+  };
+
+  const observer =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => syncTouchMoveListener(hasOpenModal()))
+      : null;
+  if (observer && doc.documentElement) {
+    observer.observe(doc.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-modal", "open"],
+    });
+  }
+
   doc.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
-  doc.addEventListener("touchmove", onTouchMove, { capture: true, passive: false });
+  syncTouchMoveListener(hasOpenModal());
   doc.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
   doc.addEventListener("touchcancel", onTouchEnd, { capture: true, passive: true });
   doc.addEventListener("click", onClick, true);
 
   return () => {
+    observer?.disconnect();
     stopFling();
+    syncTouchMoveListener(false);
     doc.removeEventListener("touchstart", onTouchStart, { capture: true });
-    doc.removeEventListener("touchmove", onTouchMove, { capture: true });
     doc.removeEventListener("touchend", onTouchEnd, { capture: true });
     doc.removeEventListener("touchcancel", onTouchEnd, { capture: true });
     doc.removeEventListener("click", onClick, true);

@@ -182,6 +182,59 @@ describe('modal touch guard', () => {
     expect(touch(chip, 'touchmove', 302, 150).defaultPrevented).toBe(false);
   });
 
+  it('lets range sliders and horizontal text-input drags keep native touch handling', () => {
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    header.appendChild(slider);
+
+    touch(slider, 'touchstart', 300, 100);
+    expect(touch(slider, 'touchmove', 300, 160).defaultPrevented).toBe(false);
+    touch(slider, 'touchend', 300, 160);
+
+    search.focus();
+    touch(search, 'touchstart', 300, 120);
+    expect(touch(search, 'touchmove', 301, 180).defaultPrevented).toBe(false);
+    touch(search, 'touchend', 301, 180);
+  });
+
+  it('attaches the non-passive touchmove listener only while a modal is open and stops flings on close', async () => {
+    remove();
+    document.body.innerHTML = `<main id="page"><p>page</p></main>`;
+    const addSpy = vi.spyOn(document, 'addEventListener');
+    const removeSpy = vi.spyOn(document, 'removeEventListener');
+
+    remove = installModalTouchGuard(document);
+    expect(addSpy.mock.calls.filter(([type]) => type === 'touchmove')).toHaveLength(0);
+
+    // Mounting a modal attaches the non-passive touchmove guard.
+    const dynamicModal = document.createElement('div');
+    dynamicModal.setAttribute('aria-modal', 'true');
+    const dynamicList = document.createElement('div');
+    const dynamicRow = document.createElement('button');
+    const dynamicInput = document.createElement('input');
+    dynamicList.appendChild(dynamicRow);
+    dynamicModal.append(dynamicInput, dynamicList);
+    makeScrollable(dynamicList, 1000);
+    document.body.appendChild(dynamicModal);
+    await Promise.resolve();
+    expect(addSpy.mock.calls.filter(([type]) => type === 'touchmove')).toHaveLength(1);
+
+    // Start a fling, then close the modal: fling must stop and touchmove detach.
+    dynamicInput.focus();
+    touch(dynamicRow, 'touchstart', 400);
+    for (let y = 360; y >= 220; y -= 35) {
+      clock += 16;
+      touch(dynamicRow, 'touchmove', y);
+    }
+    touch(dynamicRow, 'touchend', 220);
+    expect(frames.length).toBeGreaterThan(0);
+
+    dynamicModal.remove();
+    await Promise.resolve();
+    expect(removeSpy.mock.calls.filter(([type]) => type === 'touchmove')).toHaveLength(1);
+    expect(frames).toHaveLength(0);
+  });
+
   it('removes every listener when uninstalled', () => {
     remove();
     touch(header, 'touchstart', 300);

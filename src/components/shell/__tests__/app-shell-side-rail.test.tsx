@@ -41,9 +41,11 @@ describe('AppShell side rail', () => {
   });
 
   afterEach(() => {
-    act(() => setSideRailActive(false));
-    setServerLocalOnlyFlag(false);
-    setUserLocalOnly(false);
+    act(() => {
+      setSideRailActive(false);
+      setServerLocalOnlyFlag(false);
+      setUserLocalOnly(false);
+    });
     vi.restoreAllMocks();
   });
 

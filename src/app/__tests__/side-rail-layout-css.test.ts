@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SIDE_RAIL_WIDTH_PX } from '@/lib/layout/side-rail';
+import { SIDE_RAIL_GAP_PX, SIDE_RAIL_WIDTH_PX } from '@/lib/layout/side-rail';
 
 const ROOT = process.cwd();
-const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 function extractRuleBlock(css: string, selector: string, from = 0): string {
   const idx = css.indexOf(selector, from);
@@ -147,9 +147,11 @@ describe('side-rail layout CSS contract', () => {
     // cover (200px unfolded in landscape). The allowance must cover it.
     const clearance = Number(rootVars.match(/--side-rail-status-clearance:\s*(\d+)px/)?.[1]);
     expect(clearance).toBeGreaterThanOrEqual(240);
-    // Must match SIDE_RAIL_WIDTH_PX (52px) used to decide the column can hold the rail.
+    // Must match SIDE_RAIL_WIDTH_PX (52px) and SIDE_RAIL_GAP_PX (8px).
     expect(rootVars).toMatch(/--side-rail-width:\s*3\.25rem/);
     expect(SIDE_RAIL_WIDTH_PX).toBe(3.25 * 16);
+    expect(rootVars).toMatch(/--side-rail-gap:\s*0\.5rem/);
+    expect(SIDE_RAIL_GAP_PX).toBe(0.5 * 16);
   });
 
   it('moves the rail just inside the usable edge when the column is hidden from the page', () => {
@@ -162,7 +164,10 @@ describe('side-rail layout CSS contract', () => {
 
     const toast = extractRuleBlock(globalsCss, 'html.side-rail.side-rail-edge .side-rail-toast-region {');
     expect(toast).toMatch(/padding-right:\s*calc\(var\(--side-rail-width\)/);
+    const edgePopover = extractRuleBlock(globalsCss, 'html.side-rail.side-rail-edge .side-rail-popover {');
+    expect(edgePopover).toMatch(/right:\s*calc\(env\(safe-area-inset-right[^;]*var\(--side-rail-width\)[^;]*var\(--side-rail-gap\)/);
     expect(read('src/components/shell/undo-toast.tsx')).toContain('"side-rail-toast-region ');
+    expect(read('src/components/shell/pwa-register.tsx')).toContain('side-rail-overlay side-rail-toast-region ');
     expect(read('src/components/shell/app-shell.tsx')).toMatch(/data-shell-layout=\{isSideRail \? "side-rail"/);
   });
 
