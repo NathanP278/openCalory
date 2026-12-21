@@ -141,18 +141,30 @@ export default function HomePage() {
   const [diaryViewMode, setDiaryViewMode] = useDiaryViewMode();
   const headerTouchStartX = useRef<number | null>(null);
 
+  const loadedOnceRef = useRef(false);
   const windowStartDate = useMemo(() => offsetIsoDate(activeDate, -29), [activeDate]);
-  const rangeLogs = useLiveQuery(async () => {
-    const rows = await db.foodLogs.where('date').between(windowStartDate, activeDate, true, true).toArray();
-    setHasLoadedOnce(true);
-    return rows;
+  const dashboardData = useLiveQuery(async () => {
+    const [rows, goalsRow, weightsRows, trainingRows] = await Promise.all([
+      db.foodLogs.where('date').between(windowStartDate, activeDate, true, true).toArray(),
+      db.userGoals.get('active'),
+      db.weightLogs.toArray(),
+      db.trainingDays.where('date').between(windowStartDate, activeDate, true, true).toArray(),
+    ]);
+    if (!loadedOnceRef.current) {
+      loadedOnceRef.current = true;
+      setHasLoadedOnce(true);
+    }
+    return {
+      rangeLogs: rows,
+      userGoals: goalsRow,
+      weightLogs: weightsRows,
+      rangeTrainingDays: trainingRows,
+    };
   }, [windowStartDate, activeDate]);
-  const userGoals = useLiveQuery(() => db.userGoals.get('active'), []);
-  const weightLogs = useLiveQuery(() => db.weightLogs.toArray(), []);
-  const rangeTrainingDays = useLiveQuery(
-    () => db.trainingDays.where('date').between(windowStartDate, activeDate, true, true).toArray(),
-    [windowStartDate, activeDate]
-  );
+  const rangeLogs = dashboardData?.rangeLogs;
+  const userGoals = dashboardData?.userGoals;
+  const weightLogs = dashboardData?.weightLogs;
+  const rangeTrainingDays = dashboardData?.rangeTrainingDays;
   const trainingDaysByDate = useMemo(() => {
     const map = new Map<string, (typeof rangeTrainingDays extends Array<infer T> | undefined ? T : never)>();
     for (const td of rangeTrainingDays ?? []) {

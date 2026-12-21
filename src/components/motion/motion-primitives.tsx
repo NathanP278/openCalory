@@ -44,15 +44,15 @@ export function PageTransitionStage({
   const prefersReduced = useReducedMotion();
   const isTest = isTestEnvironment();
   const staticMode = prefersReduced || isTest;
-  const xOffset = staticMode ? 0 : direction === "forward" ? 20 : direction === "backward" ? -20 : 0;
+  const xOffset = staticMode ? 0 : direction === "forward" ? 12 : direction === "backward" ? -12 : 0;
 
   return (
     <motion.main
       key={routeKey}
       style={{ viewTransitionName: "route-stage" }}
-      initial={isTest ? false : { opacity: 0, x: xOffset, y: staticMode || direction ? 0 : 12, scale: staticMode ? 1 : 0.985 }}
+      initial={isTest ? false : { opacity: 0, x: xOffset, y: staticMode || direction ? 0 : 6, scale: staticMode ? 1 : 0.992 }}
       animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      transition={{ duration: prefersReduced ? 0.12 : DURATION_PAGE, ease: EASE_EXPRESSIVE }}
+      transition={{ duration: prefersReduced ? 0.08 : Math.min(DURATION_PAGE, 0.16), ease: EASE_EXPRESSIVE }}
       className={className}
     >
       {children}
@@ -62,12 +62,12 @@ export function PageTransitionStage({
 
 const staggerParentVariants: Variants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } },
+  visible: { transition: { staggerChildren: 0.015, delayChildren: 0 } },
 };
 
 const staggerChildVariants: Variants = {
-  hidden: { opacity: 0, y: 26, scale: 0.97 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: SPRING_EXPRESSIVE },
+  hidden: { opacity: 0, y: 10, scale: 0.99 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: SPRING_SNAPPY },
 };
 
 export function PageStagger({ children, className = "", ...rest }: HTMLMotionProps<"div">) {
@@ -96,7 +96,7 @@ export function ScrollReveal({
   children,
   className = "",
   delay = 0,
-  y = 36,
+  y = 12,
   ...rest
 }: HTMLMotionProps<"div"> & { delay?: number; y?: number }) {
   const prefersReduced = useReducedMotion();
@@ -105,10 +105,10 @@ export function ScrollReveal({
   }
   return (
     <motion.div
-      initial={{ opacity: 0, y: prefersReduced ? 0 : y, scale: prefersReduced ? 1 : 0.96 }}
+      initial={{ opacity: 0, y: prefersReduced ? 0 : y, scale: prefersReduced ? 1 : 0.985 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: prefersReduced ? 0.16 : 0.46, delay, ease: EASE_EXPRESSIVE }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: prefersReduced ? 0.08 : 0.18, delay, ease: EASE_EXPRESSIVE }}
       className={className}
       {...rest}
     >

@@ -510,16 +510,33 @@ if (isDedicatedWorker) {
         return;
       }
 
-      if (!manifest) {
-        const res = await fetch('/api/foods/manifest');
-        if (!res.ok) { emitStatus({ status: 'fallback', reason: `Catalog manifest unavailable (HTTP ${res.status}).` }); return; }
-        const parsed = await res.json();
-        if (!isValidManifest(parsed)) { emitStatus({ status: 'fallback', reason: 'Invalid catalog manifest payload.' }); return; }
-        manifest = parsed;
-      }
-
       const opfsRoot = (await navigator.storage.getDirectory()) as unknown as OpfsDirectoryLike;
       const storedManifest = await readStoredManifest(opfsRoot);
+
+      if (!manifest) {
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (isOffline && storedManifest) {
+          manifest = storedManifest;
+        } else {
+          try {
+            const res = await fetch('/api/foods/manifest');
+            if (res.ok) {
+              const parsed = await res.json();
+              if (isValidManifest(parsed)) manifest = parsed;
+            }
+          } catch {
+            // Fall back to stored OPFS manifest when offline/unreachable
+          }
+          if (!manifest && storedManifest) {
+            manifest = storedManifest;
+          }
+          if (!manifest) {
+            emitStatus({ status: 'fallback', reason: 'Catalog manifest unavailable.' });
+            return;
+          }
+        }
+      }
+
       const hasMatchingManifest = Boolean(storedManifest && storedManifest.sha256 === manifest.sha256);
 
       if (!hasMatchingManifest && typeof navigator.storage.estimate === 'function') {

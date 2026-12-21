@@ -19,8 +19,44 @@ export interface AppBootGateProps {
   forceGate?: boolean;
 }
 
+const BOOT_VERIFIED_SESSION_KEY = "opencalory_boot_verified_v1";
+const BOOT_OK_LOCAL_KEY = "opencalory_boot_ok_v1";
+const BOOT_FETCH_TIMEOUT_MS = 1200;
+
 function isJsdomEnvironment(): boolean {
   return typeof navigator !== "undefined" && /jsdom/i.test(navigator.userAgent);
+}
+
+function hasFastBootEligibility(): boolean {
+  if (typeof window === "undefined") return false;
+  if (isLocalOnlyMode()) return true;
+  try {
+    if (window.sessionStorage?.getItem(BOOT_VERIFIED_SESSION_KEY) === "1") return true;
+    if (window.localStorage?.getItem(BOOT_OK_LOCAL_KEY) === "1") return true;
+  } catch {
+    // Ignore restricted storage errors
+  }
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+function markBootSessionVerified(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage?.setItem(BOOT_VERIFIED_SESSION_KEY, "1");
+    window.localStorage?.setItem(BOOT_OK_LOCAL_KEY, "1");
+  } catch {
+    // Ignore restricted storage errors
+  }
+}
+
+function clearBootVerifiedMarker(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage?.removeItem(BOOT_VERIFIED_SESSION_KEY);
+    window.localStorage?.removeItem(BOOT_OK_LOCAL_KEY);
+  } catch {
+    // Ignore restricted storage errors
+  }
 }
 
 /**
@@ -57,12 +93,15 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
 
   const revealApp = useCallback(
     (confirmedLabel: string) => {
+      if (!forceGate) {
+        markBootSessionVerified();
+      }
       const reduced = prefersReducedMotion();
       setStatusLabel(confirmedLabel);
       setPhase("confirmed");
 
-      const confirmBeatMs = reduced ? 60 : 240;
-      const dissolveMs = reduced ? 130 : 440;
+      const confirmBeatMs = reduced ? 20 : 35;
+      const dissolveMs = reduced ? 60 : 120;
 
       scheduleTimer(() => {
         setPhase("revealing");
@@ -71,7 +110,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
         }, dissolveMs);
       }, confirmBeatMs);
     },
-    [prefersReducedMotion, scheduleTimer]
+    [forceGate, prefersReducedMotion, scheduleTimer]
   );
 
   useEffect(() => {
@@ -85,11 +124,52 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
 
     const startedAt = Date.now();
     const controller = new AbortController();
-    const timeoutId = scheduleTimer(() => controller.abort(), 3000);
+    const timeoutId = scheduleTimer(() => controller.abort(), BOOT_FETCH_TIMEOUT_MS);
 
     async function verifyAccess() {
+      if (!forceGate && hasFastBootEligibility()) {
+        clearTimeout(timeoutId);
+        useLoggerStore.getState().setSyncAuthLocked(false);
+        await Promise.resolve();
+        if (!isMountedRef.current) return;
+        setPhase("ready");
+        // Optimistic background verification: if passphrase changed on server, lock immediately
+        if (
+          !isLocalOnlyMode() &&
+          (typeof navigator === "undefined" || navigator.onLine !== false)
+        ) {
+          void (async () => {
+            const bgController = new AbortController();
+            const bgTimer = setTimeout(() => bgController.abort(), BOOT_FETCH_TIMEOUT_MS);
+            try {
+              const res = await fetch("/api/auth/sync-session", {
+                method: "GET",
+                cache: "no-store",
+                signal: bgController.signal,
+              });
+              if (!res.ok || !isMountedRef.current) return;
+              const bgData = (await res.json()) as {
+                authRequired?: boolean;
+                authenticated?: boolean;
+              };
+              if (isMountedRef.current && bgData.authRequired && !bgData.authenticated) {
+                clearBootVerifiedMarker();
+                useLoggerStore.getState().setSyncAuthLocked(true);
+                setStatusLabel("Passphrase Required");
+                setPhase("locked");
+              }
+            } catch {
+              // Offline or unreachable -> remain in ready local mode
+            } finally {
+              clearTimeout(bgTimer);
+            }
+          })();
+        }
+        return;
+      }
+
       const reduced = prefersReducedMotion();
-      const minProminentMs = reduced ? 100 : 560;
+      const minProminentMs = reduced ? 0 : 0;
 
       const waitMinHold = async () => {
         const remaining = Math.max(0, minProminentMs - (Date.now() - startedAt));
@@ -144,6 +224,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
         if (!isMountedRef.current) return;
 
         if (data.authRequired && !data.authenticated) {
+          clearBootVerifiedMarker();
           useLoggerStore.getState().setSyncAuthLocked(true);
           setStatusLabel("Passphrase Required");
           setPhase("locked");
@@ -171,7 +252,7 @@ export function AppBootGate({ children, forceGate = false }: AppBootGateProps) {
       }
       timers.length = 0;
     };
-  }, [bypassInTests, prefersReducedMotion, revealApp, scheduleTimer]);
+  }, [bypassInTests, forceGate, prefersReducedMotion, revealApp, scheduleTimer]);
 
   const handleUnlocked = useCallback(() => {
     useLoggerStore.getState().setSyncAuthLocked(false);

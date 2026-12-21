@@ -95,9 +95,21 @@ export function AppleHealthShortcutCard() {
   }, []);
 
   const checkShortcutStatus = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setConfigured(false);
+      setConnected(false);
+      setLastSyncedAt(null);
+      return;
+    }
     setIsChecking(true);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
-      const res = await fetch('/api/weight/status', { method: 'GET', headers: { 'Cache-Control': 'no-cache' } });
+      const res = await fetch('/api/weight/status', {
+        method: 'GET',
+        headers: { 'Cache-Control': 'no-cache' },
+        ...(controller ? { signal: controller.signal } : {}),
+      });
       if (res.ok) {
         const data = (await res.json()) as { configured?: boolean; connected?: boolean; lastSyncedAt?: string | null };
         setConfigured(Boolean(data.configured));
@@ -113,6 +125,7 @@ export function AppleHealthShortcutCard() {
       setConnected(false);
       setLastSyncedAt(null);
     } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
       setIsChecking(false);
     }
   }, []);

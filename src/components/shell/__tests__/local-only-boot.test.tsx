@@ -165,12 +165,12 @@ describe('Local-Only Mode boot bypass, settings re-auth, and UI gating', () => {
     );
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(650);
+      await vi.advanceTimersByTimeAsync(10);
     });
     expect(screen.getByText(/local-only mode/i)).toBeInTheDocument();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(800);
+      await vi.advanceTimersByTimeAsync(200);
     });
     expect(screen.getByTestId('local-only-app')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();

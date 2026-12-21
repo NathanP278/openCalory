@@ -276,32 +276,70 @@ export function AppShell({ children, onQuickAction }: AppShellProps) {
     };
     const triggerWarm = () => { void initClientCatalogIfCached(); };
     if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(triggerWarm, { timeout: 1500 });
+      const id = win.requestIdleCallback(triggerWarm, { timeout: 200 });
       return () => win.cancelIdleCallback?.(id);
     }
-    const id = window.setTimeout(triggerWarm, 1500);
+    const id = window.setTimeout(triggerWarm, 200);
     return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const canSync = () => !isLocalOnly && !useLoggerStore.getState().syncAuthLocked && isCloudSyncEnabled();
+    const SYNC_COOLDOWN_MS = 3000;
+    const INITIAL_SYNC_TIMEOUT_MS = 8000;
+    let lastSyncAttemptAt = 0;
+
+    const canSync = () =>
+      !isLocalOnly &&
+      !useLoggerStore.getState().syncAuthLocked &&
+      isCloudSyncEnabled() &&
+      (typeof navigator === "undefined" || navigator.onLine !== false);
+
+    const triggerSync = (force = false) => {
+      if (!canSync()) return;
+      const now = Date.now();
+      if (!force && now - lastSyncAttemptAt < SYNC_COOLDOWN_MS) return;
+      lastSyncAttemptAt = now;
+      void syncWithCentralDb(db).catch(() => {});
+    };
 
     void (async () => {
-      if (canSync()) await syncWithCentralDb(db).catch((err) => console.error("Central DB sync warning:", err));
+      if (canSync()) {
+        lastSyncAttemptAt = Date.now();
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+        try {
+          await Promise.race([
+            syncWithCentralDb(db).catch((err) => {
+              if (typeof navigator === "undefined" || navigator.onLine !== false) {
+                console.error("Central DB sync warning:", err);
+              }
+            }),
+            new Promise<void>((resolve) => {
+              timerId = setTimeout(resolve, INITIAL_SYNC_TIMEOUT_MS);
+            }),
+          ]);
+        } finally {
+          if (timerId !== null) clearTimeout(timerId);
+        }
+      }
       if (!cancelled) setInitialSyncDone(true);
     })();
 
     if (isLocalOnly || syncAuthLocked || !isCloudSyncEnabled()) return () => { cancelled = true; };
 
     const onVisibility = () => {
-      if (document.visibilityState === "visible" && canSync()) syncWithCentralDb(db).catch(() => {});
+      if (document.visibilityState === "visible") triggerSync(false);
     };
-    window.addEventListener("focus", onVisibility);
+    const onFocus = () => triggerSync(false);
+    const onOnline = () => triggerSync(true);
+
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
-      window.removeEventListener("focus", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [isLocalOnly, syncAuthLocked]);

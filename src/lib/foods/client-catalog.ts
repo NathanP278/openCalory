@@ -142,6 +142,7 @@ export function createClientCatalogController(deps: ClientCatalogDeps = {}): Cli
   ): Promise<{ items: FoodItem[]; source: 'server' }> => {
     const trimmed = query.trim();
     if (!trimmed || options?.signal?.aborted) return { items: [], source: 'server' };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { items: [], source: 'server' };
     const params = new URLSearchParams({ q: trimmed });
     if (options?.limit != null) params.set('limit', String(options.limit));
     if (options?.region) params.set('region', options.region);
@@ -160,12 +161,20 @@ export function createClientCatalogController(deps: ClientCatalogDeps = {}): Cli
     const rawDigits = barcode.replace(/\D+/g, '');
     const code = normalized ?? (rawDigits.length >= 8 && rawDigits.length <= 14 ? rawDigits : null);
     if (!code) return null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 6000) : null;
     try {
-      const res = await getFetch()(`/api/foods/barcode/${encodeURIComponent(code)}`);
+      const res = await getFetch()(
+        `/api/foods/barcode/${encodeURIComponent(code)}`,
+        controller ? { signal: controller.signal } : undefined
+      );
       if (!res.ok) return null;
       return ((await res.json()) as { item?: FoodItem | null })?.item ?? null;
     } catch {
       return null;
+    } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
     }
   };
 
@@ -243,38 +252,54 @@ export function createClientCatalogController(deps: ClientCatalogDeps = {}): Cli
     const storage = getStorage();
 
     let manifest: CatalogManifest | null = null;
-    let cachedManifest: CatalogManifest | null = null;
-    let cachedChecked = false;
     let fetchErr: string | null = null;
 
-    try {
-      const res = await getFetch()('/api/foods/manifest');
-      if (isStale()) return;
-      if (!res.ok) fetchErr = `Catalog manifest unavailable (HTTP ${res.status}).`;
-      else {
-        const parsed = (await res.json()) as unknown;
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    // Start live manifest fetch synchronously when online (zero microtask delay) in parallel with OPFS read
+    const liveFetchPromise = !isOffline ? getFetch()('/api/foods/manifest') : null;
+    liveFetchPromise?.catch(() => undefined);
+    const cachedManifestPromise = readCachedManifestFromOpfs(storage);
+
+    const cachedManifest = await cachedManifestPromise;
+    if (isStale()) return;
+
+    if (isOffline && cachedManifest) {
+      manifest = cachedManifest;
+    } else if (liveFetchPromise) {
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      try {
+        const res = cachedManifest
+          ? await Promise.race([
+              liveFetchPromise,
+              new Promise<never>((_resolve, reject) => {
+                timeoutId = setTimeout(() => reject(new Error('Catalog manifest fetch timed out.')), 3000);
+              }),
+            ])
+          : await liveFetchPromise;
         if (isStale()) return;
-        if (isValidCatalogManifest(parsed)) manifest = parsed;
-        else fetchErr = 'Invalid catalog manifest response.';
+        if (!res.ok) fetchErr = `Catalog manifest unavailable (HTTP ${res.status}).`;
+        else {
+          const parsed = (await res.json()) as unknown;
+          if (isStale()) return;
+          if (isValidCatalogManifest(parsed)) manifest = parsed;
+          else fetchErr = 'Invalid catalog manifest response.';
+        }
+      } catch (err) {
+        if (isStale()) return;
+        fetchErr = err instanceof Error ? err.message : 'Failed to fetch catalog manifest.';
+      } finally {
+        if (timeoutId !== null) clearTimeout(timeoutId);
       }
-    } catch (err) {
-      if (isStale()) return;
-      fetchErr = err instanceof Error ? err.message : 'Failed to fetch catalog manifest.';
+    } else {
+      fetchErr = 'Offline and no cached food catalog in OPFS yet.';
     }
 
     if (!manifest) {
-      cachedManifest = await readCachedManifestFromOpfs(storage);
-      cachedChecked = true;
-      if (isStale()) return;
       if (cachedManifest) manifest = cachedManifest;
       else { setState({ status: 'fallback', reason: fetchErr ?? 'Catalog manifest unavailable.' }); return; }
     }
 
     lastManifest = manifest;
-    if (!cachedChecked) {
-      cachedManifest = await readCachedManifestFromOpfs(storage);
-      if (isStale()) return;
-    }
 
     if (!(cachedManifest && cachedManifest.sha256 === manifest.sha256)) {
       const quota = await checkOpfsQuota(manifest.rawBytes, storage);

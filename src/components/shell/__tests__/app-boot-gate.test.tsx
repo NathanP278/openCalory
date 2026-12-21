@@ -36,23 +36,23 @@ describe('AppBootGate', () => {
     expect(screen.getByText(/checking cloud sync/i)).toBeInTheDocument();
     expect(screen.queryByTestId('protected-route')).not.toBeInTheDocument();
 
-    // Advance past minimum prominent hold (~560ms)
+    // Advance past instant verification (0ms hold) -> confirmed state
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(600);
+      await vi.advanceTimersByTimeAsync(10);
     });
     expect(screen.getByText(/cloud sync verified/i)).toBeInTheDocument();
     expect(screen.queryByTestId('protected-route')).not.toBeInTheDocument();
 
-    // Advance past confirmation beat (~240ms) -> revealing phase with transition
+    // Advance past confirmation beat (35ms) -> revealing phase with transition
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(260);
+      await vi.advanceTimersByTimeAsync(40);
     });
     expect(screen.getByTestId('protected-route')).toBeInTheDocument();
     expect(screen.getByTestId('app-boot-content')).toHaveClass('boot-page-reveal');
 
-    // Advance past dissolve (~440ms) -> overlay unmounted cleanly
+    // Advance past dissolve (120ms) -> overlay unmounted cleanly
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(150);
     });
     expect(screen.queryByTestId('boot-splash-overlay')).not.toBeInTheDocument();
     expect(screen.getByTestId('protected-route')).toBeInTheDocument();
