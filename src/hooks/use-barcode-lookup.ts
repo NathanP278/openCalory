@@ -71,18 +71,26 @@ export async function lookupBarcodeWaterfall(rawBarcode: string): Promise<Barcod
     }
   }
 
-  // 3. Respect Local-Only online food search preference before making any network request
-  if (!isOnlineFoodSearchAllowed()) {
+  // 3. Respect Local-Only & offline state before making any network request
+  if (!isOnlineFoodSearchAllowed() || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     return { status: 'offline-miss', barcode };
   }
 
-  // 4. Server catalog + live provider fallback via /api/foods/barcode/[code]
+  // 4. Server catalog + live provider fallback via /api/foods/barcode/[code] (6s Lie-Fi timeout)
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
   let res: Response;
   try {
-    res = await fetch(`/api/foods/barcode/${encodeURIComponent(barcode)}`);
+    res = await Promise.race([
+      fetch(`/api/foods/barcode/${encodeURIComponent(barcode)}`),
+      new Promise<never>((_resolve, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Barcode lookup timed out')), 6000);
+      }),
+    ]);
   } catch {
-    // Network offline / fetch rejected
+    // Network offline / timeout / fetch rejected
     return { status: 'offline-miss', barcode };
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId);
   }
 
   if (res.status === 429 || res.status === 408 || res.status >= 500) {

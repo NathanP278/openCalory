@@ -221,6 +221,7 @@ function FoodSearchContent({
     onlineAbortRef.current = ac;
     setIsOnlineLoading(true);
     setOnlineError(null);
+    const timeoutId = window.setTimeout(() => ac.abort(), 8000);
 
     try {
       const params = new URLSearchParams({ q: trimmedQuery, online: '1', limit: '35' });
@@ -239,9 +240,12 @@ function FoodSearchContent({
       if (data?.partialError) setOnlineError(data.partialError);
       setIsOnlineLoading(false);
     } catch {
-      if (ac.signal.aborted || !isMountedRef.current) return;
+      if (!isMountedRef.current) return;
+      if (onlineAbortRef.current !== ac) return;
       setOnlineError('Online search unavailable. Showing local & cached matches.');
       setIsOnlineLoading(false);
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   }, []);
 

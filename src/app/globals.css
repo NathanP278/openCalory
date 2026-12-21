@@ -227,7 +227,8 @@
     transition: none !important;
   }
   select { vertical-align: middle; }
-  button, [role="button"], [role="tab"], nav { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable="true"], [contenteditable=""], pre, code { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
   button, a, [role="button"], [role="tab"], input, select, textarea, label, .touch-target { touch-action: manipulation; }
   img, a { -webkit-user-drag: none; }
   a { text-underline-offset: 3px; }
@@ -620,12 +621,12 @@ progress.macro-progress::-moz-progress-bar {
   .macro-bar-fill { transform-origin: left center; transition: transform 360ms var(--ease-out-quint); }
   .macro-bar-fill-y { transform-origin: bottom center; transition: transform 320ms var(--ease-out-quint); }
   .macro-arc-transition { transition: stroke-dashoffset 520ms var(--ease-out-quint); }
-  .boot-splash-enter { animation: macro-fade-in 180ms var(--ease-out-quart) both; }
-  .boot-splash-exit { animation: boot-splash-dissolve 340ms var(--ease-out-quint) forwards; }
-  .boot-page-reveal { animation: boot-page-enter 340ms var(--ease-out-quint) both; }
-  .boot-emblem-enter { animation: boot-emblem-rise 380ms var(--ease-out-quint) both; }
-  .boot-copy-enter { animation: boot-copy-rise 340ms var(--ease-out-quint) 60ms both; }
-  .boot-arc-sweep { stroke-dashoffset: var(--boot-arc-span, 126); animation: boot-arc-calibrate 560ms var(--ease-out-quint) 40ms forwards; }
+  .boot-splash-enter { animation: macro-fade-in 90ms var(--ease-out-quart) both; }
+  .boot-splash-exit { animation: boot-splash-dissolve 120ms var(--ease-out-quint) forwards; }
+  .boot-page-reveal { animation: boot-page-enter 140ms var(--ease-out-quint) both; }
+  .boot-emblem-enter { animation: boot-emblem-rise 140ms var(--ease-out-quint) both; }
+  .boot-copy-enter { animation: boot-copy-rise 110ms var(--ease-out-quint) 20ms both; }
+  .boot-arc-sweep { stroke-dashoffset: var(--boot-arc-span, 126); animation: boot-arc-calibrate 260ms var(--ease-out-quint) 10ms forwards; }
   .boot-dot { opacity: 0; transform: scale(0.4); animation: boot-dot-lock 300ms var(--ease-out-quint) var(--boot-dot-delay, 0ms) forwards; }
   .boot-pulse-dot { animation: boot-dot-pulse 1100ms ease-in-out infinite; }
 }

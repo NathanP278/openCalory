@@ -20,11 +20,24 @@ export function AiHealthStatusCard() {
   const syncAuthLocked = useLoggerStore((s) => s.syncAuthLocked);
 
   const checkHealth = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setStatus({
+        configured: false,
+        model: '',
+        reachable: false,
+        error: 'Offline — reconnect to test server AI vision.',
+      });
+      setHasTested(true);
+      return;
+    }
     setIsLoading(true);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
     try {
       const res = await fetch('/api/ai/health', {
         method: 'GET',
         headers: { 'Cache-Control': 'no-cache' },
+        ...(controller ? { signal: controller.signal } : {}),
       });
       if (res.status === 401) {
         setAuthLocked(true);
@@ -53,6 +66,7 @@ export function AiHealthStatusCard() {
         error: msg,
       });
     } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
       setIsLoading(false);
       setHasTested(true);
     }

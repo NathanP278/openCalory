@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.0] - 2026-12-22
+
+### Added
+- **100% Offline-First PWA Architecture (`public/sw.js`, `scripts/build-sw-precache.mjs`, `src/lib/pwa/precache-manifest.ts`, `src/app/sw-manifest.json/route.ts`):**
+  - Added a zero-dependency post-build precache manifest generator (`public/sw-precache-manifest.json`, gitignored) and dynamic `GET /sw-manifest.json` route covering all 5 routes, core assets, static Next.js build chunks, and hashed `/wasm/catalog-worker.js?v=<hash>` + SQLite/FTS WASM assets (while keeping the 21 MB compressed food catalog in OPFS instead of duplicating it in Cache Storage).
+  - Upgraded Service Worker to `v7` with isolated versioned caches (`opencalory-shell-v7`, `opencalory-rsc-v7`, `opencalory-wasm-v7`), atomic build-version swaps, captive-portal HTML/asset poisoning guards, cache-first WASM/worker serving with pathname offline fallback, and `WARM_OFFLINE_CACHE` / `GET_OFFLINE_STATUS` messaging.
+  - Upgraded `src/app/manifest.ts` and `next.config.ts` with `id`, `scope`, `display_override`, maskable 512px icon, app shortcuts, and `Cache-Control: no-cache` headers for PWA control files.
+- **Offline App Vault & Readiness Engine (`src/lib/pwa/offline-readiness.ts`, `src/components/settings/offline-vault-card.tsx`, `src/components/shell/pwa-register.tsx`):**
+  - Added persistent storage requests (`navigator.storage.persist()`), Service Worker cache inspection, iOS Add-to-Home-Screen guidance, automatic chunk-error recovery, and a new **Offline App Vault** card in Settings above the Food Catalog card.
+
+### Changed
+- **Instant `0ms` Boot Screen, SWR Navigation & Snappier Motion (`src/components/shell/app-boot-gate.tsx`, `src/app/globals.css`, `src/components/motion/motion-primitives.tsx`, `public/sw.js`):**
+  - Eliminated artificial boot splash hold (`0ms` hold, `35ms` confirm, `120ms` exit, `1200ms` fetch timeout) with optimistic `0ms` startup for returning, offline, and Local-Only devices.
+  - Switched Service Worker HTML navigations to `0ms` stale-while-revalidate with `1000ms` Lie-Fi network timeouts, tightened `PageTransitionStage` / `PageStagger` / `ScrollReveal` motion timings, and shortened idle OPFS warm-up delay in `AppShell` to `200ms`.
+- **Batched Dashboard IndexedDB Query (`src/app/page.tsx`):**
+  - Collapsed 4 separate `useLiveQuery` subscriptions and extra hydration state flips on Home into a single parallel `Promise.all` `useLiveQuery`.
+- **Native-App UI Feel (`src/app/globals.css`):**
+  - Disabled accidental UI text selection globally (`user-select: none` on `html, body`) while preserving text selection inside inputs, textareas, `[contenteditable]`, `pre`, and `code`.
+
+### Fixed
+- **0ms Offline OPFS Catalog Boot & Lie-Fi Hardening (`src/lib/foods/client-catalog.ts`, `src/lib/foods/catalog-worker.ts`, `src/hooks/use-barcode-lookup.ts`, `src/components/logging/food-search-drawer.tsx`):**
+  - Enabled instant `0ms` OPFS manifest boot when offline, parallelized online manifest + OPFS checks with a `3s` Lie-Fi timeout, returned instant `offline-miss` for offline barcode lookups (`6s` timeout online), and added an `8s` timeout on online food search.
+- **Offline Cloud Sync & Settings Resilience (`src/components/shell/app-shell.tsx`, `src/lib/db/cloud-sync.ts`, `src/components/settings/ai-health-status-card.tsx`, `apple-health-shortcut-card.tsx`, `suite-bridge-panel.tsx`):**
+  - Eliminated offline `Central DB sync warning` console noise, added `8s`/`10s`/`15s` sync timeouts with dirty-flag preservation on failed POSTs, added automatic `online` reconnect sync with a `3s` cooldown, and guarded Settings health/bridge probes with offline checks and `5s` timeouts.
+
 ## [v0.4.6] - 2026-12-15
 
 ### Added

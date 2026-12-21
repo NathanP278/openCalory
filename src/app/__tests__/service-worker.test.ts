@@ -14,15 +14,26 @@ interface MockRequest {
 interface MockResponse {
   status: number;
   body: string;
+  headers?: Headers;
   clone(): MockResponse;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
 }
 
-function makeMockResponse(body: string, status = 200): MockResponse {
+function makeMockResponse(body: string, status = 200, contentType?: string): MockResponse {
+  const headers = new Headers(contentType ? { 'Content-Type': contentType } : undefined);
   return {
     status,
     body,
+    headers,
     clone() {
-      return makeMockResponse(body, status);
+      return makeMockResponse(body, status, contentType);
+    },
+    async text() {
+      return body;
+    },
+    async json() {
+      return JSON.parse(body);
     },
   };
 }
@@ -41,7 +52,7 @@ async function loadServiceWorkerHarness(initialCaches: Record<string, Record<str
     return new URL(raw, 'https://opencalory.app').href;
   };
 
-  const addedUrls: string[] = [];
+  const cachedUrls: string[] = [];
 
   const makeCacheHandle = (cacheName: string) => {
     if (!store.has(cacheName)) {
@@ -49,15 +60,19 @@ async function loadServiceWorkerHarness(initialCaches: Record<string, Record<str
     }
     const map = store.get(cacheName)!;
     return {
-      async add(url: string) {
-        addedUrls.push(url);
-        map.set(normalizeKey(url), makeMockResponse(`precached:${url}`));
-      },
       async put(req: string | MockRequest, res: MockResponse) {
-        map.set(normalizeKey(req), res);
+        const key = normalizeKey(req);
+        cachedUrls.push(new URL(key).pathname);
+        map.set(key, res);
       },
       async match(req: string | MockRequest) {
         return map.get(normalizeKey(req));
+      },
+      async keys() {
+        return Array.from(map.keys()).map((url) => ({ url }));
+      },
+      async delete(req: string | MockRequest | { url: string }) {
+        return map.delete(normalizeKey(req as string | MockRequest));
       },
     };
   };
@@ -84,13 +99,41 @@ async function loadServiceWorkerHarness(initialCaches: Record<string, Record<str
   const listeners = new Map<string, (ev: unknown) => void>();
   const fetchMock = vi.fn(async (req: MockRequest | string) => {
     const url = typeof req === 'string' ? req : req.url;
+    const pathname = new URL(url, 'https://opencalory.app').pathname;
+    if (pathname === '/sw-manifest.json' || pathname === '/sw-precache-manifest.json') {
+      return makeMockResponse(
+        JSON.stringify({
+          version: 2,
+          buildId: 'test-build-v7',
+          routes: ['/', '/log', '/trends', '/recipes', '/settings'],
+          coreAssets: [
+            '/manifest.webmanifest',
+            '/icons/icon-192.png',
+            '/icons/icon-512.png',
+            '/data/catalog-manifest.json',
+            '/wasm/sqlite3.wasm',
+            '/wasm/fts-ranker.wasm',
+            '/wasm/catalog-worker.js',
+          ],
+          staticAssets: ['/_next/static/chunks/app.js'],
+        }),
+        200,
+        'application/json'
+      );
+    }
+    if (['/', '/log', '/trends', '/recipes', '/settings'].includes(pathname)) {
+      return makeMockResponse(`<html><body>${pathname}</body></html>`, 200, 'text/html');
+    }
     return makeMockResponse(`network:${url}`, 200);
   });
 
   const selfMock = {
     location: { origin: 'https://opencalory.app' },
     skipWaiting: vi.fn(() => Promise.resolve()),
-    clients: { claim: vi.fn(() => Promise.resolve()) },
+    clients: {
+      claim: vi.fn(() => Promise.resolve()),
+      matchAll: vi.fn(() => Promise.resolve([])),
+    },
     addEventListener(type: string, cb: (ev: unknown) => void) {
       listeners.set(type, cb);
     },
@@ -100,9 +143,14 @@ async function loadServiceWorkerHarness(initialCaches: Record<string, Record<str
     self: selfMock,
     caches: cachesMock,
     fetch: fetchMock,
+    Response,
     URL,
+    URLSearchParams,
+    AbortController,
     Set,
     Promise,
+    setTimeout,
+    clearTimeout,
   });
 
   vm.runInContext(code, context, { filename: swPath });
@@ -147,21 +195,24 @@ async function loadServiceWorkerHarness(initialCaches: Record<string, Record<str
     return res;
   };
 
-  return { store, addedUrls, fetchMock, dispatchLifecycle, dispatchFetch };
+  return { store, cachedUrls, fetchMock, dispatchLifecycle, dispatchFetch };
 }
 
-describe('public/sw.js (opencalory-v6)', () => {
-  it('precaches /wasm/sqlite3.wasm and /wasm/fts-ranker.wasm and does NOT precache the 21MB /data/food-catalog.db.gz archive', async () => {
+describe('public/sw.js (opencalory-v7)', () => {
+  it('precaches /wasm/sqlite3.wasm, /wasm/fts-ranker.wasm, /wasm/catalog-worker.js, and static chunks while excluding the 21MB /data/food-catalog.db.gz archive', async () => {
     const harness = await loadServiceWorkerHarness();
     await harness.dispatchLifecycle('install');
 
-    expect(harness.store.has('opencalory-v6')).toBe(true);
-    expect(harness.addedUrls).toContain('/wasm/sqlite3.wasm');
-    expect(harness.addedUrls).toContain('/wasm/fts-ranker.wasm');
-    expect(harness.addedUrls).not.toContain('/data/food-catalog.db.gz');
+    expect(harness.store.has('opencalory-shell-v7')).toBe(true);
+    expect(harness.store.has('opencalory-wasm-v7')).toBe(true);
+    expect(harness.cachedUrls).toContain('/wasm/sqlite3.wasm');
+    expect(harness.cachedUrls).toContain('/wasm/fts-ranker.wasm');
+    expect(harness.cachedUrls).toContain('/wasm/catalog-worker.js');
+    expect(harness.cachedUrls).toContain('/_next/static/chunks/app.js');
+    expect(harness.cachedUrls).not.toContain('/data/food-catalog.db.gz');
   });
 
-  it('evicts legacy opencalory-v4 and opencalory-v5 caches on activate while keeping opencalory-v6 (Review Focus #5)', async () => {
+  it('evicts legacy opencalory-v4, v5, and v6 caches on activate while keeping v7 caches (Review Focus #5)', async () => {
     const harness = await loadServiceWorkerHarness({
       'opencalory-v4': {
         'https://opencalory.app/data/food-catalog.db.gz': makeMockResponse('stale-21mb'),
@@ -170,6 +221,12 @@ describe('public/sw.js (opencalory-v6)', () => {
         'https://opencalory.app/wasm/sqlite3.wasm': makeMockResponse('old-wasm'),
       },
       'opencalory-v6': {
+        'https://opencalory.app/wasm/sqlite3.wasm': makeMockResponse('old-v6-wasm'),
+      },
+      'opencalory-shell-v7': {
+        'https://opencalory.app/': makeMockResponse('shell'),
+      },
+      'opencalory-wasm-v7': {
         'https://opencalory.app/wasm/sqlite3.wasm': makeMockResponse('wasm-bytes'),
       },
     });
@@ -178,7 +235,9 @@ describe('public/sw.js (opencalory-v6)', () => {
 
     expect(harness.store.has('opencalory-v4')).toBe(false);
     expect(harness.store.has('opencalory-v5')).toBe(false);
-    expect(harness.store.has('opencalory-v6')).toBe(true);
+    expect(harness.store.has('opencalory-v6')).toBe(false);
+    expect(harness.store.has('opencalory-shell-v7')).toBe(true);
+    expect(harness.store.has('opencalory-wasm-v7')).toBe(true);
   });
 
   it('routes /api/* and /data/food-catalog.db.gz?v=... Network-only without caching in Cache Storage', async () => {
@@ -191,9 +250,11 @@ describe('public/sw.js (opencalory-v6)', () => {
     const apiRes = await harness.dispatchFetch('/api/foods/manifest');
     expect(apiRes?.body).toBe('network:https://opencalory.app/api/foods/manifest');
 
-    const v6 = harness.store.get('opencalory-v6')!;
-    expect(v6.has('https://opencalory.app/data/food-catalog.db.gz?v=56e02788ae3c')).toBe(false);
-    expect(v6.has('https://opencalory.app/api/foods/manifest')).toBe(false);
+    const shell = harness.store.get('opencalory-shell-v7')!;
+    const wasm = harness.store.get('opencalory-wasm-v7')!;
+    expect(shell.has('https://opencalory.app/data/food-catalog.db.gz?v=56e02788ae3c')).toBe(false);
+    expect(shell.has('https://opencalory.app/api/foods/manifest')).toBe(false);
+    expect(wasm.has('https://opencalory.app/data/food-catalog.db.gz?v=56e02788ae3c')).toBe(false);
   });
 
   it('serves /wasm/sqlite3.wasm and /wasm/fts-ranker.wasm Cache-first so offline reloads work with 0 network calls', async () => {
@@ -202,9 +263,9 @@ describe('public/sw.js (opencalory-v6)', () => {
     harness.fetchMock.mockClear();
 
     const cachedWasm = await harness.dispatchFetch('/wasm/sqlite3.wasm');
-    expect(cachedWasm?.body).toBe('precached:/wasm/sqlite3.wasm');
+    expect(cachedWasm?.body).toBe('network:https://opencalory.app/wasm/sqlite3.wasm');
     const cachedRanker = await harness.dispatchFetch('/wasm/fts-ranker.wasm');
-    expect(cachedRanker?.body).toBe('precached:/wasm/fts-ranker.wasm');
+    expect(cachedRanker?.body).toBe('network:https://opencalory.app/wasm/fts-ranker.wasm');
     expect(harness.fetchMock).not.toHaveBeenCalled();
   });
 
@@ -240,13 +301,13 @@ describe('public/sw.js (opencalory-v6)', () => {
     const harness = await loadServiceWorkerHarness();
     await harness.dispatchLifecycle('install');
 
-    expect(harness.addedUrls).toContain('/wasm/catalog-worker.js');
+    expect(harness.cachedUrls).toContain('/wasm/catalog-worker.js');
 
     // Simulate cold install where first worker request bypassed SW, then user goes offline and reloads
     harness.fetchMock.mockRejectedValueOnce(new TypeError('Offline'));
     const offlineWorker = await harness.dispatchFetch('/wasm/catalog-worker.js?v=coldhash999', {
       destination: 'worker',
     });
-    expect(offlineWorker?.body).toBe('precached:/wasm/catalog-worker.js');
+    expect(offlineWorker?.body).toBe('network:https://opencalory.app/wasm/catalog-worker.js');
   });
 });

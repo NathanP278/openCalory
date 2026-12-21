@@ -40,15 +40,26 @@ export function SuiteBridgePanel() {
 
   useEffect(() => {
     if (isLocalOnly) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     let active = true;
-    fetch('/api/suite/status', { cache: 'no-store' })
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+    fetch('/api/suite/status', {
+      cache: 'no-store',
+      ...(controller ? { signal: controller.signal } : {}),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: SuiteBridgeStatus | null) => {
         if (active && data) setStatus(data);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (timeoutId !== null) clearTimeout(timeoutId);
+      });
     return () => {
       active = false;
+      controller?.abort();
+      if (timeoutId !== null) clearTimeout(timeoutId);
     };
   }, [isLocalOnly, syncAuthLocked]);
 

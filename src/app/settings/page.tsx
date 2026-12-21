@@ -9,6 +9,7 @@ import { GoalsCalculatorForm } from "@/components/settings/goals-calculator-form
 import { AiHealthStatusCard } from "@/components/settings/ai-health-status-card";
 import { CentralDbStatusCard } from "@/components/settings/central-db-status-card";
 import { FoodCatalogCard } from "@/components/settings/food-catalog-card";
+import { OfflineVaultCard } from "@/components/settings/offline-vault-card";
 import { AppleHealthShortcutCard } from "@/components/settings/apple-health-shortcut-card";
 import { SuiteBridgePanel } from "@/components/settings/suite-bridge-panel";
 import { LocalOnlyCard } from "@/components/settings/local-only-card";
@@ -96,6 +97,10 @@ export default function SettingsPage() {
 
             <div className={activeTab === "data" ? "block" : "hidden lg:block"}>
               <BackupPanel />
+            </div>
+
+            <div className={activeTab === "data" ? "block" : "hidden lg:block"}>
+              <OfflineVaultCard />
             </div>
 
             <div className={activeTab === "data" ? "block" : "hidden lg:block"}>
