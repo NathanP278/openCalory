@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.5.1] - 2026-12-22
+
+### Added
+- **iPhone Duo Right Safe-Area Side-Rail Navigation (`src/components/shell/side-rail-nav.tsx`, `src/lib/layout/side-rail.ts`, `src/hooks/use-side-rail-layout.ts`, `src/app/globals.css`, [#19](https://github.com/NathanP278/openCalory/pull/19) by @neswartz):**
+  - Added an adaptive compact right-hand navigation rail (`SideRailNav`) driven purely by reported `env(safe-area-inset-*)` and viewport geometry (no device sniffing), keeping ordinary phones on `BottomNav` and desktop (`>= 1024px`) on `DesktopSidebar`.
+  - Placed quick actions (`Search`, `Barcode`, `AI Scan`, `+`) and primary tabs inside the right status column below a `240px` status clearance (`--side-rail-status-clearance`), with automatic edge-dock fallback (`html.side-rail-edge`) when the status column is reported but hidden from the visual viewport.
+  - Added transparent-border overlay framing (`.modal-viewport-overlay`, `.side-rail-overlay`), usable-range popover clamping (`getUsableViewportRange` for `InfoPopover` and `DatePickerPopover`), and `side-rail-edge` clearance across main content, `UndoToast`, `PwaRegister`, and popovers.
+  - Added stuck-keyboard collapsed-viewport recovery (`src/lib/layout/keyboard-resize-mode.ts`), compact keyboard-open food search sheet rules, and an iOS modal touch scroll guard (`src/lib/layout/modal-touch-guard.ts`).
+
+### Fixed
+- **Duo Side-Rail Touch Guard, Viewport Sync & Modal Portaling Hardening ([#19](https://github.com/NathanP278/openCalory/pull/19)):**
+  - Exempted `<input type="range">` sliders (e.g. `HitlIngredientRow` inside `AiMealScannerSheet`) and horizontal text-entry drags from `modal-touch-guard` `preventDefault()`, dynamically attached the non-passive `touchmove` listener only while a modal is open to preserve iOS passive compositor scrolling, and stopped active flings immediately on modal unmount.
+  - Bounded `VisualViewportSync` collapsed-viewport settle timers to a single pass, preserved `maxViewportHeight` when unfolding mid-typing under `interactive-widget=resizes-content`, and unified `layoutWidth` evaluation across `shouldUseSideRail` and `isStatusColumnHidden`.
+  - Portaled `CopyFromDateDrawer` and `BackupPanel` replace-confirmation modals into `document.body` so animated card ancestors cannot confine fixed overlays, and added cross-platform CRLF normalization + regression coverage (796 tests across 78 files).
+
 ## [v0.5.0] - 2026-12-22
 
 ### Added
