@@ -28,7 +28,7 @@
     "rust:fts-ranker": "node scripts/build-fts-ranker-wasm.mjs"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@libsql/client": "^0.18.0",
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "@vercel/analytics": "^2.0.1",
