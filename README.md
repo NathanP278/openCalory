@@ -195,6 +195,12 @@ All environment variables are **optional**. Copy [`.env.example`](.env.example) 
 
 ---
 
+## MCP Server (AI Assistants)
+
+[`mcp/`](mcp/README.md) is a small [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, Cursor or another MCP client read and write your synced tracker: day summaries, food search and logging, weigh-ins and goals. It needs server sync (Turso or local SQLite). See [mcp/README.md](mcp/README.md).
+
+---
+
 ## openSuite Integration (`openLyft`)
 
 openCalory stays focused on nutrition, micronutrients, and adaptive TDEE, while strength, hypertrophy, and muscle recovery live in its sibling open-source PWA, [**openLyft**](https://github.com/NathanP278/openLyft). They integrate seamlessly across three optional tiers:
